@@ -28,7 +28,7 @@ def echo(request):
 def test_unknown_fields_echo(fields, as_model):
     record_test("unknown-fields-json-round-trip")
     payload = {"label": "root", **fields}
-    request = shared.FieldEnvelope.model_validate(payload) if as_model else payload
+    request = shared.FieldEnvelopeInput.model_validate(payload) if as_model else payload
     response, sent = echo(request)
     assert sent == payload
     assert response.json_.model_dump(mode="json", by_alias=True) == payload
@@ -60,7 +60,7 @@ def test_error_response_unknown_fields():
     transport = httpx.MockTransport(lambda request: httpx.Response(400, json=payload))
     with httpx.Client(transport=transport) as client:
         with SDK(server_url=HTTPBIN_URL, client=client) as sdk:
-            with pytest.raises(errors.EchoUnknownFieldsResponseBody) as caught:
+            with pytest.raises(errors.InvalidError) as caught:
                 sdk.echo_unknown_fields(request={"label": "root"})
     dumped = getattr(caught.value, "data").model_dump(mode="json", by_alias=True)
     assert "future" in dumped
@@ -77,11 +77,11 @@ def test_omitted_json_query_stays_empty():
 
 def test_typed_additional_properties_still_validate():
     with pytest.raises(pydantic.ValidationError):
-        shared.FieldEnvelope.model_validate({"label": "root", "typed": {"future": {"invalid": True}}})
+        shared.FieldEnvelopeInput.model_validate({"label": "root", "typed": {"future": {"invalid": True}}})
 
 
 def test_unknown_fields_dump_filters():
-    model = shared.FieldEnvelope.model_validate({"label": "root", "future": True, "future_null": None})
+    model = shared.FieldEnvelopeInput.model_validate({"label": "root", "future": True, "future_null": None})
     assert "future_null" in model.model_dump()
     assert "future_null" not in model.model_dump(exclude_none=True)
     assert "future" not in model.model_dump(exclude={"future"})
@@ -102,8 +102,8 @@ def test_invalid_nullable_value_becomes_unset_like_default_policy():
 
 
 def test_helper_names_not_reserved_without_methods():
-    assert set(shared.MethodNames.model_fields) == {"to_dict", "to_json"}
-    assert not hasattr(shared.FieldEnvelope, "to_dict")
+    assert set(shared.FieldEnvelopeMethodNames.model_fields) == {"to_dict", "to_json"}
+    assert not hasattr(shared.FieldEnvelopeInput, "to_dict")
 
 
 @pytest.mark.parametrize("typ", [Optional[int], Optional[List[int]], Optional[shared.FieldNode], Any])
@@ -134,6 +134,6 @@ def test_exclude_none_with_filters_leaves_filtered_fields_out(model, options, ex
 
 
 def test_exclude_none_filter_applies_to_its_own_level():
-    model = shared.FieldEnvelope(label="root", child=shared.FieldNode(display_name="child", nullable=None), constant=shared.ConstFields())
+    model = shared.FieldEnvelopeInput(label="root", child=shared.FieldNode(display_name="child", nullable=None), constant=shared.ConstFields())
     assert model.model_dump(by_alias=True, exclude_none=True, exclude={"label"}) == {"child": {"displayName": "child", "nullable": None}, "constant": {"kind": "fixed", "priority": 1}}
     assert model.model_dump(by_alias=True, exclude_none=True, exclude={"child": {"display_name"}}) == {"label": "root", "child": {}, "constant": {"kind": "fixed", "priority": 1}}

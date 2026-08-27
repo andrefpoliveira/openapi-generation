@@ -1,10 +1,10 @@
 configVersion: 2.0.0
 generation:
+  nameResolution: qualified
   sdkClassName: SDK
   usageSnippets:
     optionalPropertyRendering: withExample
   fixes:
-    nameResolutionDec2023: false
     nameOverrideFeb2026: false
     sharedErrorComponentsApr2025: true
   tests:

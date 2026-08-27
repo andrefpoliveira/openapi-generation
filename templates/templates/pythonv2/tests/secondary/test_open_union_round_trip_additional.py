@@ -32,14 +32,14 @@ def echo(request):
 
 
 @pytest.mark.parametrize("build", [
-    lambda received: shared.FieldEnvelope(label=received.label, choice=received.choice, choices=received.choices),
-    lambda received: shared.FieldEnvelope.model_validate({"label": received.label, "choice": received.choice, "choices": received.choices}),
+    lambda received: shared.FieldEnvelopeInput(label=received.label, choice=received.choice, choices=received.choices),
+    lambda received: shared.FieldEnvelopeInput.model_validate({"label": received.label, "choice": received.choice, "choices": received.choices}),
 ])
 def test_received_unknown_variants_are_sent_as_raw_payload(build):
     received = receive(PAYLOAD)
     assert received.choice.is_unknown and received.choices[1].is_unknown
     request = build(received)
-    assert json.loads(utils.marshal_json(request, shared.FieldEnvelope)) == PAYLOAD
+    assert json.loads(utils.marshal_json(request, shared.FieldEnvelopeInput)) == PAYLOAD
     echoed, sent = echo(request)
     assert sent == PAYLOAD
     assert isinstance(echoed.choice, shared.UnknownChoice)
@@ -67,9 +67,9 @@ def test_unknown_variant_dumps_as_raw_payload():
 
 
 @pytest.mark.parametrize("build", [
-    lambda: shared.FieldEnvelope.model_validate(PAYLOAD),
-    lambda: shared.FieldEnvelope(**PAYLOAD),
-    lambda: shared.FieldEnvelope.model_validate(receive(PAYLOAD).model_dump(mode="json", by_alias=True, warnings="error")),
+    lambda: shared.FieldEnvelopeInput.model_validate(PAYLOAD),
+    lambda: shared.FieldEnvelopeInput(**PAYLOAD),
+    lambda: shared.FieldEnvelopeInput.model_validate(receive(PAYLOAD).model_dump(mode="json", by_alias=True, warnings="error")),
 ])
 def test_request_dicts_with_unknown_discriminator_are_sent_as_raw_payload(build):
     request = build()
@@ -85,8 +85,8 @@ def test_request_dict_with_unknown_discriminator_is_sent_through_sdk():
 
 
 @pytest.mark.parametrize("build", [
-    lambda: shared.FieldEnvelope.model_validate(INVALID_PAYLOAD),
-    lambda: shared.FieldEnvelope(**INVALID_PAYLOAD),
+    lambda: shared.FieldEnvelopeInput.model_validate(INVALID_PAYLOAD),
+    lambda: shared.FieldEnvelopeInput(**INVALID_PAYLOAD),
     lambda: echo(INVALID_PAYLOAD),
 ])
 def test_known_variant_with_invalid_payload_in_request_raises(build):
@@ -133,7 +133,7 @@ UNKNOWN_HISTORIES = [
 
 
 def test_request_history_with_nested_unknown_variants_is_sent_as_raw_payload():
-    request = shared.FieldEnvelope.model_validate({"label": "root", "history": HISTORY})
+    request = shared.FieldEnvelopeInput.model_validate({"label": "root", "history": HISTORY})
     assert isinstance(request.history[0], shared.NoteStep)
     assert isinstance(request.history[0].content[1], shared.UnknownChoice)
     assert isinstance(request.history[1], shared.UnknownHistoryStep)
@@ -145,14 +145,14 @@ def test_request_history_with_nested_unknown_variants_is_sent_as_raw_payload():
 def test_received_history_is_sent_back_as_raw_payload():
     received = receive({"label": "root", "history": HISTORY})
     assert isinstance(received.history[1], shared.UnknownHistoryStep)
-    _, sent = echo(shared.FieldEnvelope(label="root", history=received.history))
+    _, sent = echo(shared.FieldEnvelopeInput(label="root", history=received.history))
     assert sent == {"label": "root", "history": HISTORY}
 
 
 @pytest.mark.parametrize("history", INVALID_HISTORIES)
 def test_request_history_with_invalid_known_variant_raises(history):
     with pytest.raises(pydantic.ValidationError):
-        shared.FieldEnvelope.model_validate({"label": "root", "history": history})
+        shared.FieldEnvelopeInput.model_validate({"label": "root", "history": history})
     with pytest.raises(pydantic.ValidationError):
         echo({"label": "root", "history": history})
 
@@ -191,7 +191,7 @@ UNKNOWN_FIELDS = [
 @pytest.mark.parametrize("payload", STORED_RESPONSES)
 def test_stored_response_with_variants_of_unrelated_unions_is_sent_back(payload):
     stored = receive(payload).model_dump(mode="json", by_alias=True, warnings="error")
-    assert shared.FieldEnvelope.model_validate(stored).model_dump(mode="json", by_alias=True) == stored
+    assert shared.FieldEnvelopeInput.model_validate(stored).model_dump(mode="json", by_alias=True) == stored
     _, sent = echo(stored)
     assert sent == payload
 
@@ -199,7 +199,7 @@ def test_stored_response_with_variants_of_unrelated_unions_is_sent_back(payload)
 @pytest.mark.parametrize("field, value", SIBLING_FIELDS)
 def test_variant_of_another_open_union_member_raises(field, value):
     with pytest.raises(pydantic.ValidationError, match="belongs to another member of the enclosing union"):
-        shared.FieldEnvelope.model_validate({"label": "root", field: value})
+        shared.FieldEnvelopeInput.model_validate({"label": "root", field: value})
     with pytest.raises(pydantic.ValidationError):
         echo({"label": "root", field: value})
 

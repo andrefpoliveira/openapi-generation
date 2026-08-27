@@ -24,7 +24,7 @@ public class UnionRequestBodyOverloadsAdditionalShould
 
         await Assert.ThrowsAsync<CapturedRequestException>(() =>
             s.Errors.ErrorUnionPostAsync(
-                ErrorUnionPostRequestBody.CreateErrorType1RequestBody(new ErrorType1RequestBody { Error = "e" })
+                ErrorUnionPostRequest.CreateErrorType1RequestBody(new ErrorType1RequestBody { Error = "e" })
             )
         );
 

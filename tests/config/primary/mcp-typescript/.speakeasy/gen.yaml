@@ -1,5 +1,6 @@
 configVersion: 2.0.0
 generation:
+  nameResolution: legacy
   fixes:
     nameOverrideFeb2026: true
     openSingleValueEnumsOct2026: true

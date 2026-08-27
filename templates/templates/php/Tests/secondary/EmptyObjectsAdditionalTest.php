@@ -77,9 +77,9 @@ final class EmptyObjectHolder
         #[SkipWhenNull]
         public array|int|\stdClass|null $nested = null,
         #[SerializedName('withEnum')]
-        #[Type('\alphabetically\early\Models\Shared\Color|array<string, mixed>|array<mixed>|null')]
+        #[Type('\alphabetically\early\Models\Shared\ThemeColor|array<string, mixed>|array<mixed>|null')]
         #[SkipWhenNull]
-        public \alphabetically\early\Models\Shared\Color|array|\stdClass|null $withEnum = null,
+        public \alphabetically\early\Models\Shared\ThemeColor|array|\stdClass|null $withEnum = null,
         #[SerializedName('withModel')]
         #[Type('array<string, mixed>|array<mixed>|\alphabetically\early\Tests\EmptyObjectRow|null')]
         #[SkipWhenNull]
@@ -570,7 +570,7 @@ final class EmptyObjectsAdditionalTest extends TestCase
             'free-form map' => ['{"0":{"0":1}}', '[{"0":1}]', 'array<string, mixed>'],
             'string' => ['{"0":"a"}', '["a"]', 'string'],
             'integer' => ['{"0":1}', '[1]', 'int'],
-            'enum' => ['{"0":"red"}', '["red"]', '\\'.\alphabetically\early\Models\Shared\Color::class],
+            'enum' => ['{"0":"red"}', '["red"]', '\\'.\alphabetically\early\Models\Shared\ThemeColor::class],
             'date' => ['{"0":"2020-01-01"}', '["2020-01-01"]', '\Brick\DateTime\LocalDate'],
             'map field' => ['{"map":{"0":1}}', '{"map":[1]}', EmptyObjectHolder::class],
             'typed list item' => ['{"typedList":[{"id":1},{"0":1}]}', '{"typedList":[{"id":1},[1]]}', EmptyObjectHolder::class],
@@ -639,7 +639,7 @@ final class EmptyObjectsAdditionalTest extends TestCase
         return [
             'string' => ['{}', 'string', NonStringCastableTypeException::class, 'Cannot convert value of type "array" to string'],
             'string with nested empty object' => ['{"a":{}}', 'string', NonStringCastableTypeException::class, 'Cannot convert value of type "array" to string'],
-            'enum' => ['{}', '\\'.\alphabetically\early\Models\Shared\Color::class, \TypeError::class, 'array given'],
+            'enum' => ['{}', '\\'.\alphabetically\early\Models\Shared\ThemeColor::class, \TypeError::class, 'array given'],
             'date' => ['{}', '\Brick\DateTime\LocalDate', \TypeError::class, 'array given'],
             'date-time' => ['{}', '\DateTime', \TypeError::class, 'array given'],
             'big integer' => ['{}', '\Brick\Math\BigInteger', \TypeError::class, 'array given'],
@@ -720,7 +720,7 @@ final class EmptyObjectsAdditionalTest extends TestCase
     public static function handlerTypes(): array
     {
         return [
-            'enum' => ['\\'.\alphabetically\early\Models\Shared\Color::class],
+            'enum' => ['\\'.\alphabetically\early\Models\Shared\ThemeColor::class],
             'date' => ['\Brick\DateTime\LocalDate'],
             'date-time' => ['\DateTime'],
             'big integer' => ['\Brick\Math\BigInteger'],

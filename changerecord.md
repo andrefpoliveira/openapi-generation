@@ -1,5 +1,6 @@
 # generator changes
 
+- 2026-12-18 - feat: add qualified name resolution mode to improve stability for inline property schemas
 - 2026-12-02 - chore: move the generator's YAML dependency from gopkg.in/yaml.v3 to go.yaml.in/yaml/v3 and update the OpenAPI parsing libraries
 - 2026-08-24 - feat: require an explicit license election for generation — --license agpl-3.0-only (or SPEAKEASY_GENERATED_LICENSE) accepts AGPL output, a commercial license token establishes commercial output, and bare runs are refused
 - 2026-08-18 - feat: validate registry-signed license tokens to establish commercial generation access
