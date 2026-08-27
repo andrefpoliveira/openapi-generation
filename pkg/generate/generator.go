@@ -929,7 +929,10 @@ func (g *Generator) saveConfig(ctx context.Context) (configChecksum string, errs
 		config.WithFileSystem(g),
 	}
 
-	if err := config.SaveConfig(g.outDir, g.configurationToSave(), configOpts...); err != nil {
+	cfg := g.configurationToSave()
+	cfg.Generation.SyncNameResolution()
+
+	if err := config.SaveConfig(g.outDir, cfg, configOpts...); err != nil {
 		return "", []error{err}
 	}
 
