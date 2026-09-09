@@ -6,7 +6,7 @@ management:
   speakeasyVersion: internal
   generationVersion: internal
   releaseVersion: 0.0.1
-  configChecksum: 399a147b752dc728c8bc5637f4390cd3
+  configChecksum: a98f51e905770302ff3f0b2f0cecd385
 features:
   terraform:
     additionalDependencies: 0.1.0

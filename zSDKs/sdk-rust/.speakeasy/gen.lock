@@ -6,7 +6,7 @@ management:
   speakeasyVersion: internal
   generationVersion: internal
   releaseVersion: 0.0.1
-  configChecksum: d94bf1cdde2b5252c49cbfc79ea75518
+  configChecksum: f7dae16dd90f33dc43b69f07955c9f15
 features:
   rust:
     additionalProperties: 0.1.0

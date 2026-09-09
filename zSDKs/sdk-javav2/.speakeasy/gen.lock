@@ -6,7 +6,7 @@ management:
   speakeasyVersion: internal
   generationVersion: internal
   releaseVersion: 0.0.1
-  configChecksum: fc67c5b5015bd6aab7b4149229810c0d
+  configChecksum: 11ebbe612019f75cbcd4a3564470fa36
 features:
   java:
     acceptHeaders: 2.81.2

@@ -6,7 +6,7 @@ management:
   speakeasyVersion: internal
   generationVersion: internal
   releaseVersion: 0.0.1
-  configChecksum: ca959e0bcd05be211cd08b0a1ecdbf00
+  configChecksum: 12af95ca460666f0fd5b38116158372d
 features:
   postman:
     acceptHeaders: 0.1.0
