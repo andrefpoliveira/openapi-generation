@@ -34,7 +34,7 @@ features:
     oauth2ClientCredentials: 2.1.7
     openEnums: 0.1.2
     operationTimeout: 0.1.0
-    pagination: 0.1.1
+    pagination: 0.1.2
     responseFormat: 0.1.0
     retries: 0.1.5
     serverEvents: 0.1.5

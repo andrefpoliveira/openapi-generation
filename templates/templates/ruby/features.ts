@@ -33,7 +33,7 @@ const supportedFeatures = {
   methodArguments: "0.1.1",
   customSecuritySchemes: "0.1.0",
   nullables: "0.1.0",
-  pagination: "0.1.1",
+  pagination: "0.1.2",
   urlBasedPagination: "0.1.0",
   constsAndDefaults: "0.1.4",
   multiLevelTagging: "0.1.0",
