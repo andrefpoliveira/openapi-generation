@@ -198,7 +198,6 @@ function isTestSkipped(test: string): boolean {
     "servers-select-global-server-by-id-invalid-using-builder",
     "servers-select-global-server-by-id-broken-using-builder",
     "custom-code-region-model-method-with-imports",
-    "pagination-cursor-non-numeric-empty-string",
     "parameters-form-query-params-unions",
     "parameters-ordering-body-first",
     "parameters-ordering-parameters-first",

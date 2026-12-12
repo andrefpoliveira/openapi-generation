@@ -449,21 +449,14 @@ function templatePagination(op: Operation): string {
     next nil
   end\n`;
   } else {
-    if (canSimplify && !op.Extensions.Pagination.Outputs.NextCursorDot) {
-      response += `${indent}next_cursor = response_data\n`;
+    if (paginationExt.Outputs.NextCursor === "$") {
+      response += `${indent}next_cursor = ::JSON.parse(response_data)\n`;
     } else {
       response += `${indent}next_cursor = Janeway.enum_for('${sanitizeJsonPath(
         op.Extensions.Pagination.Outputs.NextCursor,
-      )}', ::JSON.parse(response_data)).search\n`;
+      )}', ::JSON.parse(response_data)).search&.first\n`;
     }
-    response += `${indent}if next_cursor.nil?
-    next nil
-  else
-    next_cursor = next_cursor[0]
-    if next_cursor.nil?
-      next nil
-    end
-  end\n`;
+    response += `${indent}next nil if next_cursor.nil? || (next_cursor.is_a?(::String) && next_cursor.match?(/\\A[[:space:]]*\\z/))\n`;
   }
   if (op.Extensions.Pagination.Outputs.Results) {
     if (canSimplify && !op.Extensions.Pagination.Outputs.ResultsDot) {

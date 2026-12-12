@@ -14,6 +14,29 @@ module AlphabeticallyEarly
       @sdk = AlphabeticallyEarly::SDK.new(server_url: CommonHelpers.httpbin_url)
     end
 
+    def test_pagination_with_root_string_cursor
+      ["", "\u00a0"].each do |end_cursor|
+        cursors = []
+        client = Faraday.new do |f|
+          f.adapter :test do |stub|
+            stub.get("/pagination/root-cursor") do |env|
+              cursors << env.params["cursor"]
+              next_cursor = [" page 2 ", "\0", end_cursor].fetch(cursors.length - 1)
+              [200, { "Content-Type" => "application/json" }, ::JSON.generate(next_cursor)]
+            end
+          end
+        end
+
+        sdk = AlphabeticallyEarly::SDK.new(client: client)
+        page = sdk.string.root_cursor
+        page = page.next_page.call
+        page = page.next_page.call
+
+        assert_nil(page.next_page.call)
+        assert_equal([nil, " page 2 ", "\0"], cursors)
+      end
+    end
+
     def test_pagination_limit_offset_page_params_flat
       record_test("pagination-limit-offset-page-params-flat")
 

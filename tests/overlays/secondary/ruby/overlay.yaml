@@ -1,0 +1,33 @@
+overlay: 1.0.0
+info:
+  title: Ruby root cursor pagination
+  version: 0.0.0
+  x-base-spec: ./tests/specs/uber.yaml
+actions:
+  - target: $.paths
+    update:
+      /pagination/root-cursor:
+        get:
+          operationId: rootCursor
+          tags: [String]
+          security: []
+          parameters:
+            - name: cursor
+              in: query
+              schema:
+                type: string
+          x-speakeasy-pagination:
+            type: cursor
+            inputs:
+              - name: cursor
+                in: parameters
+                type: cursor
+            outputs:
+              nextCursor: $
+          responses:
+            "200":
+              description: Next cursor
+              content:
+                application/json:
+                  schema:
+                    type: string

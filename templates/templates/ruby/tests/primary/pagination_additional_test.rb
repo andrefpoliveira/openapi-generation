@@ -397,6 +397,47 @@ module OpenApiSDK
       end
     end
 
+    def test_pagination_cursor_non_numeric_empty_string
+      record_test("pagination-cursor-non-numeric-empty-string")
+
+      connection_options = {
+        request: {
+          params_encoder: Faraday::FlatParamsEncoder
+        }
+      }
+      client = Faraday.new(**connection_options) do |f|
+        f.request(:multipart, {})
+        f.request(:instrumentation)
+      end
+
+      log = []
+      subscriber = ActiveSupport::Notifications.subscribe("request.faraday") do |_name, _start, _finish, _id, payload|
+        log << PaginationLogEntry.new(payload[:url].request_uri, payload[:response].status, payload[:request_body])
+      end
+
+      sdk = OpenApiSDK::SDK.new(server_url: CommonHelpers.httpbin_url, client: client)
+
+      response = sdk.pagination.pagination_cursor_non_numeric_empty_string(end_cursor: "", cursor: "2")
+
+      assert_equal(200, response.http_meta.response.status)
+      assert(response.res)
+      assert_equal(15, response.res.result_array.size)
+      assert_equal("17", response.res.cursor)
+
+      next_response = response.next_page.call
+
+      refute_nil(next_response)
+      assert_equal(200, next_response.http_meta.response.status)
+      assert(next_response.res)
+      assert_equal(2, next_response.res.result_array.size)
+      assert_equal("", next_response.res.cursor)
+
+      assert_nil(next_response.next_page.call)
+      assert_equal(2, log.size)
+    ensure
+      ActiveSupport::Notifications.unsubscribe(subscriber) if subscriber
+    end
+
     def test_pagination_url
       record_test("pagination-url")
 
