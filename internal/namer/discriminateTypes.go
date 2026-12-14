@@ -9,7 +9,9 @@ import (
 	"strings"
 
 	"github.com/speakeasy-api/openapi-generation/v2/internal/ast"
+	"github.com/speakeasy-api/openapi-generation/v2/pkg/errors"
 	"github.com/speakeasy-api/openapi-generation/v2/pkg/logging"
+	"go.yaml.in/yaml/v3"
 )
 
 // nameFormat determines how the final name parts will be concatenated to form the final name
@@ -292,6 +294,8 @@ func (r *Resolver) incrementDuplicateNames(ctx context.Context, typeDefs ast.Typ
 			}
 		}
 
+		r.warnQualifiedNameCollision(ctx, typeDefs)
+
 		increment := 1
 		for _, t := range typeDefs {
 			labels := r.getOrCollectLabels(t)
@@ -310,6 +314,45 @@ func (r *Resolver) incrementDuplicateNames(ctx context.Context, typeDefs ast.Typ
 			r.renameTypeDef(ctx, t, "incremented")
 		}
 	}
+}
+
+func (r *Resolver) warnQualifiedNameCollision(ctx context.Context, typeDefs ast.TypeDefs) {
+	if !r.subsystem.Config.Generation.NameResolutionAtLeastQualified() {
+		return
+	}
+
+	var node *yaml.Node
+	hasQualifiedInline := false
+	schemas := make([]string, len(typeDefs))
+	for i, t := range typeDefs {
+		kind := "inline schema"
+		if t.IsComponent {
+			kind = "component"
+		}
+		schemas[i] = fmt.Sprintf("%s %q", kind, t.Name)
+
+		location := t.GetLocationNode()
+		if location != nil && location.Line > 0 {
+			schemas[i] += fmt.Sprintf(" [line %d]", location.Line)
+		}
+		if !hasQualifiedInline && r.getOrCollectLabels(t).qualifiedInline {
+			hasQualifiedInline = true
+			node = location
+		}
+	}
+	if !hasQualifiedInline {
+		return
+	}
+
+	if r.logger != nil {
+		// ctx carries the naming.log file logger during name resolution
+		ctx = logging.With(ctx, r.logger)
+	}
+
+	logging.LogWarning(ctx, "validation warning", errors.NewValidationWarning(fmt.Sprintf(
+		"%d schemas resolve to the same type name under qualified name resolution and are disambiguated with numeric suffixes, which change when colliding schemas are added or removed: %s. To keep generated names stable, set `title` on the most recently added inline schema or `x-speakeasy-name-override` on the most recently added component",
+		len(typeDefs), strings.Join(schemas, ", "),
+	), node, nil))
 }
 
 func (r *Resolver) handleTypeWithNoName(ctx context.Context, t *ast.TypeDef) {

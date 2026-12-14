@@ -27,6 +27,9 @@ type TypeDefLabels struct {
 
 	// Labels that were selected as discriminators which are concatenated with the original name
 	Selected []*LabelWithSource
+
+	// Captured before the resolver starts consuming frames, see hasQualifiedInlineStack
+	qualifiedInline bool
 }
 
 func (n *TypeDefLabels) addLabel(label string, source labelSource) {
@@ -161,6 +164,8 @@ func (r *Resolver) collectLabels(t *ast.TypeDef) *TypeDefLabels {
 		All:      []LabelWithSource{},
 		Selected: []*LabelWithSource{},
 	}
+
+	labels.qualifiedInline = hasQualifiedInlineStack(t)
 
 	// Skipped discriminators
 	skippedLabels := map[labelSource]bool{}

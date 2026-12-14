@@ -179,6 +179,37 @@ func qualifyInlineName(contextStack ast.ContextStack) (string, ast.ContextStack,
 	return strings.Join(chain, "_"), qualifiedStack, true
 }
 
+// hasQualifiedInlineStack reports whether t carries the stack qualifyInlineName
+// returns: a consumed refName frame followed only by consumed property frames.
+// Types nested below a qualified schema inherit those frames, but always behind
+// a barrier or an unconsumed property frame. Must run before name resolution,
+// which consumes frames of its own. A name whose redundant parent prefix was
+// stripped keeps its refName frame and is not detected.
+func hasQualifiedInlineStack(t *ast.TypeDef) bool {
+	if t.IsComponent {
+		return false
+	}
+
+	refNameIdx := t.ContextStack.FindLastFrameIndexOfType(ast.ContextTypeRefName)
+	if refNameIdx == -1 || !t.ContextStack[refNameIdx].Used {
+		return false
+	}
+
+	for _, frame := range t.ContextStack[refNameIdx+1:] {
+		switch frame.Type.QualificationClass() {
+		case ast.QualificationContributes:
+			if !frame.Used {
+				return false
+			}
+		case ast.QualificationStructural:
+		default:
+			return false
+		}
+	}
+
+	return true
+}
+
 // stripRedundantParent drops chain[0] when the first property segment already
 // leads with the parent as a whole-word prefix (Redundant.redundantStatus stays
 // RedundantStatus; Order.order.status keeps the qualifier -> OrderOrderStatus so

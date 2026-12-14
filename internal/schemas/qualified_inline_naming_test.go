@@ -190,6 +190,13 @@ Unioned:
 func resolveInlineNamingSpec(t *testing.T, yaml, rootName string, mode config.NameResolutionMode, scope ast.Scope, contextStack ast.ContextStack) map[string]bool {
 	t.Helper()
 
+	names, _ := resolveInlineNamingSpecWithWarnings(t, yaml, rootName, mode, scope, contextStack)
+	return names
+}
+
+func resolveInlineNamingSpecWithWarnings(t *testing.T, yaml, rootName string, mode config.NameResolutionMode, scope ast.Scope, contextStack ast.ContextStack) (map[string]bool, []error) {
+	t.Helper()
+
 	common, err := testutils.SetupTestEnvironment(testutils.TestEnvironmentOptions{
 		OpenAPIYAML: testutils.CreateOpenAPIDoc(yaml),
 	})
@@ -207,7 +214,9 @@ func resolveInlineNamingSpec(t *testing.T, yaml, rootName string, mode config.Na
 	rootSchema, exists := common.DocInfo.Doc.GetComponents().GetSchemas().Get(rootName)
 	require.True(t, exists)
 
+	warningLogger := logging.NewWarningLogger(false, nil)
 	ctx := logging.With(context.Background(), logging.NewLogger(zapcore.ErrorLevel))
+	ctx = logging.WithWarningLogger(ctx, warningLogger)
 
 	params := CreateTestParams(rootSchema, common.DocInfo)
 	if scope != "" {
@@ -226,7 +235,7 @@ func resolveInlineNamingSpec(t *testing.T, yaml, rootName string, mode config.Na
 	for _, td := range common.Subsystem.Register.AllTypes() {
 		names[normalizeTestName(td.Name)] = true
 	}
-	return names
+	return names, warningLogger.GetWarnings()
 }
 
 // runQualifiedInlineNamingSpec walks the Root schema (cascading through the $ref
@@ -464,6 +473,198 @@ Parent:
 	assert.True(t, names["parentparent"], "Parent.parent keeps the qualifier")
 	assert.True(t, names["parentparentstatus"], "Parent.parent.status keeps the full chain, no collision with Parent.status")
 	assert.False(t, names["status"], "no bare leaf survives")
+}
+
+// Two property paths, or a property path and a component, can join into the same
+// qualified name. Every frame is already consumed, so the resolver falls back to
+// numeric suffixes and the collision is reported; naming the added schema
+// explicitly keeps the existing name and reports nothing.
+func TestQualifiedInlineNaming_Collision(t *testing.T) {
+	const root = `Root:
+  type: object
+  properties:
+    foo:
+      $ref: '#/components/schemas/Foo'
+    fooBar:
+      $ref: '#/components/schemas/FooBar'
+    fooBarBaz:
+      $ref: '#/components/schemas/FooBarBaz'
+Foo:
+  type: object
+  properties:
+    barBaz:
+      type: object
+      properties:
+        a:
+          type: string
+`
+	const emptyFooBar = `FooBar:
+  type: object
+`
+	const inlineFooBar = `FooBar:
+  type: object
+  properties:
+    baz:
+      type: object
+      properties:
+        b:
+          type: integer
+`
+	const titledFooBar = `FooBar:
+  type: object
+  properties:
+    baz:
+      title: Qux
+      type: object
+      properties:
+        b:
+          type: integer
+`
+	const emptyFooBarBaz = `FooBarBaz:
+  type: string
+`
+	const componentFooBarBaz = `FooBarBaz:
+  type: object
+  properties:
+    c:
+      type: boolean
+`
+	const overriddenFooBarBaz = `FooBarBaz:
+  type: object
+  x-speakeasy-name-override: Quux
+  properties:
+    c:
+      type: boolean
+`
+
+	const unionOfArrays = `Root:
+  type: object
+  properties:
+    union:
+      $ref: '#/components/schemas/UnionOfArrays'
+UnionOfArrays:
+  oneOf:
+    - type: array
+      items:
+        type: object
+        properties:
+          a:
+            type: string
+    - type: array
+      items:
+        type: object
+        properties:
+          b:
+            type: integer
+`
+	const unionBelowQualifiedName = `Root:
+  type: object
+  properties:
+    holder:
+      $ref: '#/components/schemas/Holder'
+Holder:
+  type: object
+  properties:
+    style:
+      oneOf:
+        - type: string
+          enum:
+            - bold
+            - italic
+        - type: string
+          enum:
+            - compact
+            - expanded
+`
+
+	tests := []struct {
+		name         string
+		mode         config.NameResolutionMode
+		schemas      string
+		wantNames    []string
+		wantNoNames  []string
+		wantWarnings []string
+	}{
+		{
+			name:        "no collision",
+			mode:        config.NameResolutionQualified,
+			schemas:     root + emptyFooBar + emptyFooBarBaz,
+			wantNames:   []string{"foobarbaz"},
+			wantNoNames: []string{"foobarbaz1"},
+		},
+		{
+			name:         "inline schema collides with inline schema",
+			mode:         config.NameResolutionQualified,
+			schemas:      root + inlineFooBar + emptyFooBarBaz,
+			wantNames:    []string{"foobarbaz1", "foobarbaz2"},
+			wantNoNames:  []string{"foobarbaz"},
+			wantWarnings: []string{`inline schema "Foo_barBaz"`, `inline schema "FooBar_baz"`},
+		},
+		{
+			name:         "inline schema collides with component",
+			mode:         config.NameResolutionQualified,
+			schemas:      root + emptyFooBar + componentFooBarBaz,
+			wantNames:    []string{"foobarbaz", "foobarbaz1"},
+			wantWarnings: []string{`inline schema "Foo_barBaz"`, `component "FooBarBaz"`},
+		},
+		{
+			name:        "title on the added inline schema",
+			mode:        config.NameResolutionQualified,
+			schemas:     root + titledFooBar + emptyFooBarBaz,
+			wantNames:   []string{"foobarbaz", "qux"},
+			wantNoNames: []string{"foobarbaz1"},
+		},
+		{
+			name:        "name override on the added component",
+			mode:        config.NameResolutionQualified,
+			schemas:     root + emptyFooBar + overriddenFooBarBaz,
+			wantNames:   []string{"foobarbaz", "quux"},
+			wantNoNames: []string{"foobarbaz1"},
+		},
+		{
+			name:      "numeric suffixes without a qualified name",
+			mode:      config.NameResolutionQualified,
+			schemas:   unionOfArrays,
+			wantNames: []string{"unionofarrays1", "unionofarrays2"},
+		},
+		{
+			name:      "numeric suffixes on union members below a qualified name",
+			mode:      config.NameResolutionQualified,
+			schemas:   unionBelowQualifiedName,
+			wantNames: []string{"holderstyle", "holderstyleenum1", "holderstyleenum2"},
+		},
+		{
+			name:        "shortest never joins the paths",
+			mode:        config.NameResolutionShortest,
+			schemas:     root + inlineFooBar + componentFooBarBaz,
+			wantNames:   []string{"barbaz", "baz", "foobarbaz"},
+			wantNoNames: []string{"foobarbaz1"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			names, warnings := resolveInlineNamingSpecWithWarnings(t, tt.schemas, "Root", tt.mode, "", ast.ContextStack{
+				{Type: ast.ContextTypeOperation, Identifier: "root"},
+			})
+
+			for _, name := range tt.wantNames {
+				assert.True(t, names[name], "expected %q, got names: %v", name, names)
+			}
+			for _, name := range tt.wantNoNames {
+				assert.False(t, names[name], "unexpected %q, got names: %v", name, names)
+			}
+
+			if len(tt.wantWarnings) == 0 {
+				assert.Empty(t, warnings)
+				return
+			}
+			require.Len(t, warnings, 1)
+			for _, want := range tt.wantWarnings {
+				assert.ErrorContains(t, warnings[0], want)
+			}
+		})
+	}
 }
 
 // S15: qualified builds on the shortest-mode label machinery; the mode ladder
