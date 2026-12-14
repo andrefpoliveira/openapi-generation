@@ -1,6 +1,6 @@
 //@ts-ignore
 const supportedFeatures = {
-  core: "3.9.30",
+  core: "3.9.31",
   getRequestBodies: "2.81.1",
   flattening: "2.81.2",
   globalSecurity: "2.81.12",
