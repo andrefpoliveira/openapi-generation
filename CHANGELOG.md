@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.973.3] - 2026-12-14
+### :bug: Bug Fixes
+- [`2dc2c7a`](https://github.com/speakeasy-api/openapi-generation/commit/2dc2c7a24e0d7ec7536f601b1ebfc76b13d8426a) - **php**: bump laravel/pint dev dependency to 1.32.3 ([#287](https://github.com/speakeasy-api/openapi-generation/pull/287)) *(commit by [@ThomasRooney](https://github.com/ThomasRooney))*
+
+
 ## [v2.973.2] - 2026-12-12
 ### :bug: Bug Fixes
 - [`1372a14`](https://github.com/speakeasy-api/openapi-generation/commit/1372a1491c098ad2cfa24054dcf4e16513c57a6c) - **ruby**: stop cursor pagination on an empty next cursor ([#285](https://github.com/speakeasy-api/openapi-generation/pull/285)) *(commit by [@AshGodfrey](https://github.com/AshGodfrey))*
@@ -21380,3 +21385,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [v2.973.0]: https://github.com/speakeasy-api/openapi-generation/compare/v2.972.2...v2.973.0
 [v2.973.1]: https://github.com/speakeasy-api/openapi-generation/compare/v2.973.0...v2.973.1
 [v2.973.2]: https://github.com/speakeasy-api/openapi-generation/compare/v2.973.1...v2.973.2
+[v2.973.3]: https://github.com/speakeasy-api/openapi-generation/compare/v2.973.2...v2.973.3
