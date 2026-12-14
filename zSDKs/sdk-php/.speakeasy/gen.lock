@@ -46,7 +46,7 @@ trackedFiles:
   USAGE.md:
     last_write_checksum: sha1:9d1ab854e179d6db43a3f1b8f6c23c2761319336
   composer.json:
-    last_write_checksum: sha1:370f9731dcad8b877a2b286292b17f91ae2fb24f
+    last_write_checksum: sha1:eb2613a6b5942cea54ddaa33395b0e1ec5015dfa
   config/services.php:
     last_write_checksum: sha1:4506ae0152026fde5482eacbaa1f289ebd6cbc0a
   docs/AllOfWithFactoredOutProperties.md:

@@ -1,0 +1,10 @@
+id: 1797256427-4d3c6719
+features:
+    - core
+targets:
+    - php
+type: fix
+bump: patch
+description: bump laravel/pint dev dependency to 1.32.3 to resolve security advisory PKSA-dsy9-9bhh-pkx6 (GHSA-x3fj-vxgr-g763)
+author: ThomasRooney
+date: "2026-12-14"

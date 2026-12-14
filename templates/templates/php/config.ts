@@ -57,7 +57,7 @@ function getTemplateDependencies() {
     // Dev dependencies
     "laravel/pint": {
       name: "laravel/pint",
-      version: "1.29.0",
+      version: "1.32.3",
       cpe: "cpe:2.3:a:laravel:pint:*:*:*:*:*:php:*:*",
       ecosystem: "Packagist",
       category: "dev",
@@ -334,7 +334,7 @@ function getPhpCommandDependencies(): RunnerCommandDependencies {
       version: {
         args: ["--version"],
         regex: `(?m)PHP.*?(\\d+\\.\\d+\\.\\d+).*?`,
-        minVersion: "8.2.0",
+        minVersion: "8.3.0",
       },
       installDocumentation: `Install PHP by following the instructions at https://www.php.net/manual/en/install.php.`,
     },
