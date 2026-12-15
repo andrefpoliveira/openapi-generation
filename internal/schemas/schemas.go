@@ -442,6 +442,13 @@ func cachedSingularize() func(string) string {
 
 var singularize = cachedSingularize()
 
+func singularizeItemName(stack ast.ContextStack) {
+	if frame := stack.LastFrame(); frame != nil && frame.Type == ast.ContextTypeProperty {
+		name := singularize(frame.Identifier)
+		frame.IdentifierForNaming = &name
+	}
+}
+
 func (s *Schemas) handleArray(ctx context.Context, params Params, nullable bool) (*ast.FieldDef, error) {
 	js := params.Schema.MustGetResolvedSchema()
 	schema := js.GetSchema()
@@ -481,12 +488,7 @@ func (s *Schemas) handleArray(ctx context.Context, params Params, nullable bool)
 			itemParams.Parents = itemParams.Parents[:len(itemParams.Parents)-1]
 		}
 
-		// Singularize the property name
-		lastFrame := itemParams.ContextStack.LastFrame()
-		if lastFrame != nil && lastFrame.Type == ast.ContextTypeProperty {
-			singularized := singularize(lastFrame.Identifier)
-			lastFrame.IdentifierForNaming = &singularized
-		}
+		singularizeItemName(itemParams.ContextStack)
 
 		itemParams.LoopContext = append(itemParams.LoopContext, LoopFrame{Type: "array", Restricted: schema.MinItems != nil && *schema.MinItems > 0})
 		itemField, err = s.HandleSchema(ctx, itemParams)
@@ -723,9 +725,11 @@ func (s *Schemas) handleObject(ctx context.Context, params Params, nullable bool
 	// (title, anchor, or x-speakeasy-name-override) is the nearest enclosing
 	// named schema for its own unnamed children: push it as their naming root
 	// so they qualify from the explicit name rather than any component above it.
-	if s.Config.Generation.NameResolutionAtLeastQualified() &&
+	unrootedContextStack := params.ContextStack
+	pushedNamingRoot := s.Config.Generation.NameResolutionAtLeastQualified() &&
 		!params.Schema.IsReference() && refType == "" && typeName != "" &&
-		s.hasExplicitSchemaName(schema) {
+		s.hasExplicitSchemaName(schema)
+	if pushedNamingRoot {
 		// ContextStack may have been appended above (shares params.ContextStack's backing array)
 		params.ContextStack = params.ContextStack.Clone()
 		params.ContextStack.Append(ast.ContextTypeRefName, typeName)
@@ -771,7 +775,7 @@ func (s *Schemas) handleObject(ctx context.Context, params Params, nullable bool
 				errors.NewValidationWarning("server-sent events cannot have additional properties", schema.GetCore().AdditionalProperties.GetKeyNodeOrRoot(schema.GetRootNode()), nil),
 			)
 		case additionalPropertiesSchema.IsBool():
-			if s.Subsystem.Features.IsFeatureSupported(ctx, features.FeatureAdditionalProperties) && schema.GetProperties().Len() > 0 && params.SerializationMethod == ast.SerializationMethodJSON {
+			if s.emitsAdditionalPropertiesField(ctx, schema, params.SerializationMethod) {
 				s.Subsystem.Features.RecordFeatureUsage(ctx, features.FeatureAdditionalProperties)
 
 				typeDef := &ast.TypeDef{
@@ -842,6 +846,13 @@ func (s *Schemas) handleObject(ctx context.Context, params Params, nullable bool
 			additionalPropertiesParams.SkipNestedRefTracking = true // AdditionalProperties are not affected by libopenapi nested ref bug
 			additionalPropertiesParams.LoopContext = append(additionalPropertiesParams.LoopContext, LoopFrame{Type: "object", Restricted: false})
 
+			if pushedNamingRoot && s.emitsAdditionalPropertiesField(ctx, schema, params.SerializationMethod) {
+				additionalPropertiesParams.ContextStack, err = s.additionalPropertiesValueContextStack(ctx, additionalPropertiesParams.Schema, unrootedContextStack, params.ContextStack, typeName)
+				if err != nil {
+					return nil, err
+				}
+			}
+
 			if params.Schema.IsReference() && !additionalPropertiesParams.Schema.IsReference() {
 				// Setting with parent ref to ensure dependencies are handled correctly
 				additionalPropertiesParams.Parents = additionalPropertiesParams.Parents[:len(additionalPropertiesParams.Parents)-1]
@@ -854,7 +865,7 @@ func (s *Schemas) handleObject(ctx context.Context, params Params, nullable bool
 				return nil, err
 			}
 
-			if s.Subsystem.Features.IsFeatureSupported(ctx, features.FeatureAdditionalProperties) && schema.GetProperties().Len() > 0 && additionalPropertiesParams.SerializationMethod == ast.SerializationMethodJSON {
+			if s.emitsAdditionalPropertiesField(ctx, schema, additionalPropertiesParams.SerializationMethod) {
 				s.Subsystem.Features.RecordFeatureUsage(ctx, features.FeatureAdditionalProperties)
 
 				typeDef := &ast.TypeDef{
@@ -3126,6 +3137,37 @@ func (s *Schemas) hasExplicitSchemaName(schema *oas3.Schema) bool {
 	}
 	nameOverride, err := s.Subsystem.Extensions.HandleClassNameExtension(schema.GetExtensions())
 	return err == nil && nameOverride != nil
+}
+
+func (s *Schemas) emitsAdditionalPropertiesField(ctx context.Context, schema *oas3.Schema, serializationMethod ast.SerializationMethod) bool {
+	return s.Subsystem.Features.IsFeatureSupported(ctx, features.FeatureAdditionalProperties) &&
+		schema.GetProperties().Len() > 0 &&
+		serializationMethod == ast.SerializationMethodJSON
+}
+
+// The value and the object are both declared. Keep the value's original path
+// unless it would take the owner's name. Arrays declare their item type.
+func (s *Schemas) additionalPropertiesValueContextStack(ctx context.Context, value *oas3.JSONSchema[oas3.Referenceable], unrooted, rooted ast.ContextStack, objectName string) (ast.ContextStack, error) {
+	stack := unrooted.Clone()
+	for !value.IsReference() && value.IsSchema() && value.GetSchema().Items != nil {
+		singularizeItemName(stack)
+		value = value.GetSchema().Items
+	}
+	if value.IsReference() || !value.IsSchema() || s.hasExplicitSchemaName(value.GetSchema()) {
+		return unrooted, nil
+	}
+
+	valueName, _, _, err := s.Namer.GetTypeName(ctx, value, stack, "", true)
+	if err != nil {
+		return nil, err
+	}
+	if !namer.SameClassName(valueName, objectName) {
+		return unrooted, nil
+	}
+
+	valueStack := rooted.Clone()
+	valueStack.Append(ast.ContextTypeProperty, "additionalProperty")
+	return valueStack, nil
 }
 
 func hoistChildExtensionPredicate(fixes *config.Fixes, exts *extensions.Extensions) func(string) bool {

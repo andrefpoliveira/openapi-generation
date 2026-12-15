@@ -29,6 +29,10 @@ func New(ss *subsystem.Subsystem) *Namer {
 	}
 }
 
+func SameClassName(a, b string) bool {
+	return normalizeClassName(a) == normalizeClassName(b)
+}
+
 func (n *Namer) GetFieldName(ctx context.Context, schema *oas3.JSONSchema[oas3.Referenceable], defaultName string, parentComponentRef references.Reference) (string, error) {
 	if schema == nil {
 		return defaultName, nil
