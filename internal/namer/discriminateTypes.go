@@ -62,7 +62,9 @@ func (r *Resolver) RenameTypesWithDuplicateNames(ctx context.Context, typeDefs a
 	logging.From(ctx).Debug(fmt.Sprintf("\n\n--- Renaming %d types with name %q ---", len(typeDefs), typeDefs[0].Name))
 
 	// Collect the labels for each TypeDef and keep track of where each label came from
-	for _, t := range typeDefs {
+	originalNames := make([]string, len(typeDefs))
+	for i, t := range typeDefs {
+		originalNames[i] = t.Name
 		r.getOrCollectLabels(t)
 	}
 
@@ -126,6 +128,8 @@ func (r *Resolver) RenameTypesWithDuplicateNames(ctx context.Context, typeDefs a
 	r.renameConflictingChildren(ctx, typeDefs)
 	// Last resort a subset of the types have identical labels
 	r.incrementDuplicateNames(ctx, typeDefs)
+
+	r.warnQualifiedNameCollision(ctx, typeDefs, originalNames)
 
 	return nil
 }
@@ -294,8 +298,6 @@ func (r *Resolver) incrementDuplicateNames(ctx context.Context, typeDefs ast.Typ
 			}
 		}
 
-		r.warnQualifiedNameCollision(ctx, typeDefs)
-
 		increment := 1
 		for _, t := range typeDefs {
 			labels := r.getOrCollectLabels(t)
@@ -316,31 +318,42 @@ func (r *Resolver) incrementDuplicateNames(ctx context.Context, typeDefs ast.Typ
 	}
 }
 
-func (r *Resolver) warnQualifiedNameCollision(ctx context.Context, typeDefs ast.TypeDefs) {
+func (r *Resolver) warnQualifiedNameCollision(ctx context.Context, typeDefs ast.TypeDefs, originalNames []string) {
 	if !r.subsystem.Config.Generation.NameResolutionAtLeastQualified() {
 		return
 	}
 
 	var node *yaml.Node
-	hasQualifiedInline := false
-	schemas := make([]string, len(typeDefs))
+	qualifiedInlineRenamed := false
+	var schemas []string
 	for i, t := range typeDefs {
 		kind := "inline schema"
 		if t.IsComponent {
 			kind = "component"
 		}
-		schemas[i] = fmt.Sprintf("%s %q", kind, t.Name)
+		schema := fmt.Sprintf("%s %q", kind, originalNames[i])
 
 		location := t.GetLocationNode()
 		if location != nil && location.Line > 0 {
-			schemas[i] += fmt.Sprintf(" [line %d]", location.Line)
+			schema += fmt.Sprintf(" [line %d]", location.Line)
+			// Input and output variants of one schema share its location
+			if !slices.Contains(schemas, schema) {
+				schemas = append(schemas, schema)
+			}
+		} else {
+			schemas = append(schemas, schema)
 		}
-		if !hasQualifiedInline && r.getOrCollectLabels(t).qualifiedInline {
-			hasQualifiedInline = true
+		// Counts only parent and numeric labels: a union colliding with its own
+		// member is renamed with "union", but so is any other qualified union, enum
+		// or union member whose data type sets it apart, which goes unreported.
+		labels := r.getOrCollectLabels(t)
+		if !qualifiedInlineRenamed && labels.qualifiedInline &&
+			labels.hasSelectedFrom(labelSource(ast.ContextTypeRefName), labelSource("duplicate_count")) {
+			qualifiedInlineRenamed = true
 			node = location
 		}
 	}
-	if !hasQualifiedInline {
+	if !qualifiedInlineRenamed {
 		return
 	}
 
@@ -350,8 +363,8 @@ func (r *Resolver) warnQualifiedNameCollision(ctx context.Context, typeDefs ast.
 	}
 
 	logging.LogWarning(ctx, "validation warning", errors.NewValidationWarning(fmt.Sprintf(
-		"%d schemas resolve to the same type name under qualified name resolution and are disambiguated with numeric suffixes, which change when colliding schemas are added or removed: %s. To keep generated names stable, set `title` on the most recently added inline schema or `x-speakeasy-name-override` on the most recently added component",
-		len(typeDefs), strings.Join(schemas, ", "),
+		"%d schemas resolve to the same type name under qualified name resolution and are renamed to tell them apart, so their names change when colliding schemas are added or removed: %s. To keep generated names stable, set `title` on the most recently added inline schema or `x-speakeasy-name-override` on the most recently added component",
+		len(schemas), strings.Join(schemas, ", "),
 	), node, nil))
 }
 

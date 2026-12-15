@@ -63,6 +63,15 @@ func (n *TypeDefLabels) isSelected(label string) bool {
 	return false
 }
 
+func (n *TypeDefLabels) hasSelectedFrom(sources ...labelSource) bool {
+	for _, l := range n.Selected {
+		if slices.Contains(sources, l.Source) {
+			return true
+		}
+	}
+	return false
+}
+
 func (n *TypeDefLabels) selectLabel(label string) {
 	if label == "" {
 		return

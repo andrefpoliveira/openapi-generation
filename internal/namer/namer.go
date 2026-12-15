@@ -163,6 +163,7 @@ func qualifyInlineName(contextStack ast.ContextStack) (string, ast.ContextStack,
 		frame := &qualifiedStack[i]
 		switch {
 		case frame.Type == ast.ContextTypeRefName:
+			frame.QualifiedRoot = true
 			// Leave the refName frame available to the resolver when the redundant-prefix
 			// strip excluded it from the emitted name; otherwise a residual conflict cannot
 			// be resolved with the parent label and degrades to numeric increments.
@@ -181,22 +182,25 @@ func qualifyInlineName(contextStack ast.ContextStack) (string, ast.ContextStack,
 }
 
 // hasQualifiedInlineStack reports whether t carries the stack qualifyInlineName
-// returns: a consumed refName frame followed only by consumed property frames.
+// returns: a QualifiedRoot refName frame followed only by consumed property frames,
+// plus the const property and input/output frames appended after naming.
 // Types nested below a qualified schema inherit those frames, but always behind
 // a barrier or an unconsumed property frame. Must run before name resolution,
-// which consumes frames of its own. A name whose redundant parent prefix was
-// stripped keeps its refName frame and is not detected.
+// which consumes frames of its own.
 func hasQualifiedInlineStack(t *ast.TypeDef) bool {
 	if t.IsComponent {
 		return false
 	}
 
 	refNameIdx := t.ContextStack.FindLastFrameIndexOfType(ast.ContextTypeRefName)
-	if refNameIdx == -1 || !t.ContextStack[refNameIdx].Used {
+	if refNameIdx == -1 || !t.ContextStack[refNameIdx].QualifiedRoot {
 		return false
 	}
 
 	for _, frame := range t.ContextStack[refNameIdx+1:] {
+		if frame.Type == ast.ContextTypeConstProperty || frame.Type == ast.ContextTypeInputOutput {
+			continue
+		}
 		switch frame.Type.QualificationClass() {
 		case ast.QualificationContributes:
 			if !frame.Used {

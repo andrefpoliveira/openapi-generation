@@ -501,9 +501,10 @@ Parent:
 }
 
 // Two property paths, or a property path and a component, can join into the same
-// qualified name. Every frame is already consumed, so the resolver falls back to
-// numeric suffixes and the collision is reported; naming the added schema
-// explicitly keeps the existing name and reports nothing.
+// qualified name. The resolver tells them apart with the parent name when the
+// parent prefix was not repeated, or with numeric suffixes otherwise, and the
+// collision is reported; naming the added schema explicitly keeps the existing
+// name and reports nothing.
 func TestQualifiedInlineNaming_Collision(t *testing.T) {
 	const root = `Root:
   type: object
@@ -602,6 +603,81 @@ Holder:
             - expanded
 `
 
+	const constFooBar = `FooBar:
+  type: object
+  properties:
+    baz:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          const: x
+        b:
+          type: integer
+`
+	const constFoo = `Foo:
+  type: object
+  properties:
+    barBaz:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          const: x
+        a:
+          type: string
+`
+	const constRoot = `Root:
+  type: object
+  properties:
+    foo:
+      $ref: '#/components/schemas/Foo'
+    fooBar:
+      $ref: '#/components/schemas/FooBar'
+`
+
+	const redundantRoot = `Root:
+  type: object
+  properties:
+    foo:
+      $ref: '#/components/schemas/Foo'
+`
+	const redundantFoo = `Foo:
+  type: object
+  properties:
+    fooBarBaz:
+      type: object
+      properties:
+        price:
+          type: number
+`
+	const redundantNestedFooBar = `    fooBar:
+      type: object
+      properties:
+        baz:
+          type: object
+          properties:
+            size:
+              type: integer
+`
+	const redundantTitledNestedFooBar = `    fooBar:
+      type: object
+      properties:
+        baz:
+          title: NestedBaz
+          type: object
+          properties:
+            size:
+              type: integer
+`
+	const redundantComponentRef = `    other:
+      $ref: '#/components/schemas/FooBarBaz'
+`
+
 	tests := []struct {
 		name         string
 		mode         config.NameResolutionMode
@@ -644,6 +720,36 @@ Holder:
 			mode:        config.NameResolutionQualified,
 			schemas:     root + emptyFooBar + overriddenFooBarBaz,
 			wantNames:   []string{"foobarbaz", "quux"},
+			wantNoNames: []string{"foobarbaz1"},
+		},
+		{
+			name:         "inline schemas with the same const property collide",
+			mode:         config.NameResolutionQualified,
+			schemas:      constRoot + constFoo + constFooBar,
+			wantNames:    []string{"foobarbaz1", "foobarbaz2"},
+			wantNoNames:  []string{"foobarbaz"},
+			wantWarnings: []string{`inline schema "Foo_barBaz"`, `inline schema "FooBar_baz"`},
+		},
+		{
+			name:         "inline schemas with redundant prefixes collide",
+			mode:         config.NameResolutionQualified,
+			schemas:      redundantRoot + redundantFoo + redundantNestedFooBar,
+			wantNames:    []string{"foobarbaz1", "foobarbaz2"},
+			wantNoNames:  []string{"foobarbaz"},
+			wantWarnings: []string{`inline schema "fooBarBaz"`, `inline schema "fooBar_baz"`},
+		},
+		{
+			name:         "inline schema with a redundant prefix collides with component",
+			mode:         config.NameResolutionQualified,
+			schemas:      redundantRoot + redundantFoo + redundantComponentRef + componentFooBarBaz,
+			wantNames:    []string{"foobarbaz", "foofoobarbaz"},
+			wantWarnings: []string{`inline schema "fooBarBaz"`, `component "FooBarBaz"`},
+		},
+		{
+			name:        "title on the added inline schema with a redundant prefix",
+			mode:        config.NameResolutionQualified,
+			schemas:     redundantRoot + redundantFoo + redundantTitledNestedFooBar,
+			wantNames:   []string{"foobarbaz", "nestedbaz"},
 			wantNoNames: []string{"foobarbaz1"},
 		},
 		{

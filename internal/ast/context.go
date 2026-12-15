@@ -76,6 +76,7 @@ type ContextFrame struct {
 	IdentifierForNaming *string     `yaml:",omitempty"` // The humanized identifier of the context, e.g. the operation id or parent schema ref
 	Used                bool        `yaml:",omitempty"` // Whether or not the context has been used for renaming
 	MustUse             bool        `yaml:",omitempty"` // Deprecated: Whether or not the context must be used for renaming
+	QualifiedRoot       bool        `yaml:",omitempty"` // Whether a qualified inline name was built from this refName frame
 }
 
 // Clone creates a deep copy of the ContextFrame
@@ -84,6 +85,7 @@ func (f ContextFrame) Clone() ContextFrame {
 		Identifier:          f.Identifier,
 		IdentifierForNaming: clonePtr(f.IdentifierForNaming),
 		MustUse:             f.MustUse,
+		QualifiedRoot:       f.QualifiedRoot,
 		Type:                f.Type,
 		Used:                f.Used,
 	}

@@ -53,6 +53,18 @@ func TestContextFrame_Clone(t *testing.T) {
 				assert.Equal(t, *original.IdentifierForNaming, *cloned.IdentifierForNaming)
 			},
 		},
+		{
+			name: "qualified root refName ContextFrame",
+			cf: ContextFrame{
+				Type:          ContextTypeRefName,
+				Identifier:    "Order",
+				QualifiedRoot: true,
+			},
+			test: func(t *testing.T, original, cloned ContextFrame) {
+				t.Helper()
+				assert.True(t, cloned.QualifiedRoot)
+			},
+		},
 	}
 
 	for _, tt := range tests {
