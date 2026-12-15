@@ -364,6 +364,7 @@ func (r *Resolver) warnQualifiedNameCollision(ctx context.Context, typeDefs ast.
 		return
 	}
 
+	// Data type and const labels can distinguish members of the same union.
 	var node *yaml.Node
 	renamed := false
 	hasQualifiedInline := false

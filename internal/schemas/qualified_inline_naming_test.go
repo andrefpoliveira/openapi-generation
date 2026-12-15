@@ -818,6 +818,13 @@ FooBar1:
 			wantNoNames: []string{"foobarbaz1"},
 		},
 		{
+			name:        "distinct const values rename without a warning",
+			mode:        config.NameResolutionQualified,
+			schemas:     constRoot + strings.Replace(constFoo, "const: x", "const: red", 1) + strings.Replace(constFooBar, "const: x", "const: blue", 1),
+			wantNames:   []string{"foobarbazred", "foobarbazblue"},
+			wantNoNames: []string{"foobarbaz"},
+		},
+		{
 			name:         "inline schemas with the same const property collide",
 			mode:         config.NameResolutionQualified,
 			schemas:      constRoot + constFoo + constFooBar,
