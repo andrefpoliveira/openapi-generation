@@ -54,6 +54,13 @@ func (n *TypeDefLabels) deleteLabel(label string) {
 	}
 }
 
+// removeSource drops every label from source. All is copied before the
+// deletion because Selected points into its backing array.
+func (n *TypeDefLabels) removeSource(source labelSource) {
+	n.Selected = slices.DeleteFunc(n.Selected, func(l *LabelWithSource) bool { return l.Source == source })
+	n.All = slices.DeleteFunc(slices.Clone(n.All), func(l LabelWithSource) bool { return l.Source == source })
+}
+
 func (n *TypeDefLabels) isSelected(label string) bool {
 	for _, l := range n.Selected {
 		if l.Label == label {

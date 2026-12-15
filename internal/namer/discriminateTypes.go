@@ -54,7 +54,9 @@ var discriminatorPriority = []labelSource{
 	labelSource(ast.ContextTypeConstProperty), // Const properties are often a good label but can result in breaking changes
 }
 
-func (r *Resolver) RenameTypesWithDuplicateNames(ctx context.Context, typeDefs ast.TypeDefs) error {
+// reserved, when set, makes numeric suffixes skip the names it holds for
+// other types.
+func (r *Resolver) RenameTypesWithDuplicateNames(ctx context.Context, typeDefs ast.TypeDefs, reserved *nameReservations) error {
 	if len(typeDefs) == 0 {
 		return nil
 	}
@@ -126,8 +128,15 @@ func (r *Resolver) RenameTypesWithDuplicateNames(ctx context.Context, typeDefs a
 	}
 
 	r.renameConflictingChildren(ctx, typeDefs)
+	if reserved != nil && reserved.holders != nil {
+		for i, t := range typeDefs {
+			if t.Name != originalNames[i] {
+				reserved.reserve(normalizeClassName(t.Name), t)
+			}
+		}
+	}
 	// Last resort a subset of the types have identical labels
-	r.incrementDuplicateNames(ctx, typeDefs)
+	r.incrementDuplicateNames(ctx, typeDefs, reserved)
 
 	r.warnQualifiedNameCollision(ctx, typeDefs, originalNames)
 
@@ -160,9 +169,30 @@ func postProcessDiscriminators(allDiscriminators [][]string) [][]string {
 func (r *Resolver) renameTypeDef(ctx context.Context, t *ast.TypeDef, reason string) {
 	typeDefLabels := r.getOrCollectLabels(t)
 
+	name, usedFrames := formatName(t.ContextStack, typeDefLabels.Selected)
+	for _, i := range usedFrames {
+		t.ContextStack[i].Used = true
+	}
+
+	oldName := t.Name
+	t.Name = name
+	isComponent := ""
+	if t.IsComponent {
+		isComponent = " component"
+	}
+	if oldName != t.Name {
+		logging.From(ctx).Debug(fmt.Sprintf("%s: Renamed%s to %q \n\t labels: %q \n\t registrationID: %q", reason, isComponent, t.Name, typeDefLabels.allLabelsString(), t.GetRegistrationID()))
+	} else {
+		logging.From(ctx).Debug(fmt.Sprintf("%s: N/A rename%s %q \n\t labels: %q \n\t registrationID: %q", reason, isComponent, t.Name, typeDefLabels.allLabelsString(), t.GetRegistrationID()))
+	}
+}
+
+// formatName returns the name built from the selected labels and the indexes
+// of the context frames it consumes, without changing either.
+func formatName(contextStack ast.ContextStack, selected []*LabelWithSource) (string, []int) {
 	// Group the selected labels by source - map[labelSource]Set[label]
 	selectedBySource := map[labelSource][]string{}
-	for _, l := range typeDefLabels.Selected {
+	for _, l := range selected {
 		source := l.Source
 
 		// Group all labels that are not explicitly ordered in the
@@ -177,6 +207,7 @@ func (r *Resolver) renameTypeDef(ctx context.Context, t *ast.TypeDef, reason str
 	}
 
 	var parts []string
+	var usedFrames []int
 	for _, source := range nameFormat {
 		labels := selectedBySource[source]
 		if len(labels) == 0 {
@@ -193,13 +224,13 @@ func (r *Resolver) renameTypeDef(ctx context.Context, t *ast.TypeDef, reason str
 			continue
 		}
 
-		for i, frame := range t.ContextStack {
+		for i, frame := range contextStack {
 			// Mark the label as used in the context stack
 			idx := slices.Index(labels, frame.DisplayName())
 			isRightSource := frame.Type == ast.ContextType(source) || source == "..."
 			if idx != -1 && isRightSource {
 				parts = append(parts, frame.DisplayName())
-				t.ContextStack[i].Used = true
+				usedFrames = append(usedFrames, i)
 				labels = slices.Delete(labels, idx, idx+1)
 			}
 		}
@@ -208,17 +239,7 @@ func (r *Resolver) renameTypeDef(ctx context.Context, t *ast.TypeDef, reason str
 		parts = append(parts, labels...)
 	}
 
-	oldName := t.Name
-	t.Name = strings.Join(parts, "_")
-	isComponent := ""
-	if t.IsComponent {
-		isComponent = " component"
-	}
-	if oldName != t.Name {
-		logging.From(ctx).Debug(fmt.Sprintf("%s: Renamed%s to %q \n\t labels: %q \n\t registrationID: %q", reason, isComponent, t.Name, typeDefLabels.allLabelsString(), t.GetRegistrationID()))
-	} else {
-		logging.From(ctx).Debug(fmt.Sprintf("%s: N/A rename%s %q \n\t labels: %q \n\t registrationID: %q", reason, isComponent, t.Name, typeDefLabels.allLabelsString(), t.GetRegistrationID()))
-	}
+	return strings.Join(parts, "_"), usedFrames
 }
 
 func higherPriority(a, b labelSource, priorityOrder []labelSource) bool {
@@ -279,7 +300,7 @@ func (r *Resolver) renameConflictingChildrenInner(ctx context.Context, conflicts
 	}
 }
 
-func (r *Resolver) incrementDuplicateNames(ctx context.Context, typeDefs ast.TypeDefs) {
+func (r *Resolver) incrementDuplicateNames(ctx context.Context, typeDefs ast.TypeDefs, reserved *nameReservations) {
 	groupedByNormalizedName := make(map[string]ast.TypeDefs)
 	for _, t := range typeDefs {
 		groupedByNormalizedName[normalizeClassName(t.Name)] = append(groupedByNormalizedName[normalizeClassName(t.Name)], t)
@@ -301,10 +322,30 @@ func (r *Resolver) incrementDuplicateNames(ctx context.Context, typeDefs ast.Typ
 		increment := 1
 		for _, t := range typeDefs {
 			labels := r.getOrCollectLabels(t)
-			oldCount := labels.getLabelForSource(labelSource("duplicate_count"))
-			labels.deleteLabel(oldCount)
+			if reserved != nil {
+				labels.removeSource(labelSource("duplicate_count"))
+			} else {
+				oldCount := labels.getLabelForSource(labelSource("duplicate_count"))
+				labels.deleteLabel(oldCount)
+			}
 
 			if componentCount == 1 && t.IsComponent {
+				continue
+			}
+
+			if reserved != nil {
+				// duplicate_count is last in nameFormat, so the count is the final part
+				prefix, _ := formatName(t.ContextStack, labels.Selected)
+				if prefix != "" {
+					prefix += "_"
+				}
+				for reserved.taken(normalizeClassName(prefix+strconv.Itoa(increment)), t) {
+					increment++
+				}
+				labels.selectDuplicateLabel(strconv.Itoa(increment), labelSource("duplicate_count"))
+				increment++
+				r.renameTypeDef(ctx, t, "incremented")
+				reserved.reserve(normalizeClassName(t.Name), t)
 				continue
 			}
 

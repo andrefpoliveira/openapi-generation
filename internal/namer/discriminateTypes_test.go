@@ -8,6 +8,7 @@ import (
 	"github.com/speakeasy-api/openapi-generation/v2/internal/configuration"
 	"github.com/speakeasy-api/openapi-generation/v2/internal/subsystem"
 	"github.com/speakeasy-api/openapi-generation/v2/pkg/logging"
+	"github.com/speakeasy-api/openapi/sequencedmap"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap/zapcore"
@@ -158,7 +159,7 @@ func TestRenameTypesWithDuplicateNames(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := t.Context()
 			ctx = logging.With(ctx, logging.NewLogger(zapcore.DebugLevel))
-			err := resolver.RenameTypesWithDuplicateNames(ctx, tt.typeDefs)
+			err := resolver.RenameTypesWithDuplicateNames(ctx, tt.typeDefs, nil)
 			require.NoError(t, err)
 
 			names := make([]string, len(tt.typeDefs))
@@ -169,6 +170,32 @@ func TestRenameTypesWithDuplicateNames(t *testing.T) {
 			assert.Equal(t, tt.expected, names)
 		})
 	}
+}
+
+func TestQualifiedNumericSuffixOnSecondPass(t *testing.T) {
+	resolver, err := NewResolver(&subsystem.Subsystem{Config: &configuration.Config{}}, nil)
+	require.NoError(t, err)
+	ctx := logging.With(t.Context(), logging.NewLogger(zapcore.ErrorLevel))
+	inline := &ast.TypeDef{Name: "Foo_bar", Type: ast.DataTypeClass, ContextStack: ast.ContextStack{
+		{Type: ast.ContextTypeRefName, Identifier: "Foo", Used: true, QualifiedRoot: true},
+	}}
+	owner := &ast.TypeDef{Name: "FooBar", IsComponent: true, ContextStack: ast.ContextStack{
+		{Type: ast.ContextTypeRefName, Identifier: "FooBar"},
+	}}
+
+	bucket := sequencedmap.New[string, ast.TypeDefs]()
+	bucket.Set("foobar", ast.TypeDefs{owner, inline})
+	resolver.incrementDuplicateNames(ctx, ast.TypeDefs{owner, inline}, &nameReservations{bucket: bucket})
+	require.Equal(t, "Foo_bar_1", inline.Name)
+
+	next := &ast.TypeDef{Name: "FooBar1", IsComponent: true, ContextStack: ast.ContextStack{
+		{Type: ast.ContextTypeRefName, Identifier: "FooBar1"},
+	}}
+	bucket.Set("foobar1", ast.TypeDefs{next, inline})
+	bucket.Set("foobar2", ast.TypeDefs{{Name: "Foo", Type: ast.DataTypeEnum, CachedEnumNames: []string{"foobar2"}}})
+	resolver.incrementDuplicateNames(ctx, ast.TypeDefs{next, inline}, &nameReservations{bucket: bucket})
+	assert.Equal(t, "Foo_bar_3", inline.Name)
+	assert.Equal(t, "FooBar1", next.Name)
 }
 
 func TestCollectLabels(t *testing.T) {

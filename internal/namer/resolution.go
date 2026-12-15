@@ -134,13 +134,18 @@ func (r *Resolver) getOpenAPIBuckets(registeredTypes *sequencedmap.Map[string, *
 func (r *Resolver) resolveBucket(ctx context.Context, bucket *sequencedmap.Map[string, ast.TypeDefs], resolveEnums bool) {
 	foundBucketWithDupes := false
 
+	var reserved *nameReservations
+	if r.subsystem.Config.Generation.NameResolutionAtLeastQualified() {
+		reserved = &nameReservations{bucket: bucket}
+	}
+
 	for b, types := range bucket.All() {
 		if len(types) == 1 {
 			continue
 		}
 
 		if r.subsystem.Config.Generation.NameResolutionAtLeastShortest() {
-			_ = r.RenameTypesWithDuplicateNames(ctx, types)
+			_ = r.RenameTypesWithDuplicateNames(ctx, types, reserved)
 			continue
 		}
 
@@ -219,6 +224,41 @@ func (r *Resolver) resolveBucket(ctx context.Context, bucket *sequencedmap.Map[s
 
 	// Go over buckets again to make sure we have resolved all dupes
 	r.resolveBucket(ctx, bucket, resolveEnums)
+}
+
+// nameReservations indexes the normalized names of one output location, built
+// on first use from the current type names and the Go enum value names the
+// bucket was keyed by. Renames made after that are seen only through reserve.
+type nameReservations struct {
+	bucket  *sequencedmap.Map[string, ast.TypeDefs]
+	holders map[string][]*ast.TypeDef
+}
+
+func (n *nameReservations) taken(name string, self *ast.TypeDef) bool {
+	if n.holders == nil {
+		n.holders = map[string][]*ast.TypeDef{}
+		for key, types := range n.bucket.All() {
+			for _, t := range types {
+				n.reserve(key, t)
+				if normalized := normalizeClassName(t.Name); normalized != key {
+					n.reserve(normalized, t)
+				}
+			}
+		}
+	}
+
+	for _, t := range n.holders[name] {
+		if t != self && (normalizeClassName(t.Name) == name || slices.Contains(t.CachedEnumNames, name)) {
+			return true
+		}
+	}
+	return false
+}
+
+func (n *nameReservations) reserve(name string, t *ast.TypeDef) {
+	if n.holders != nil {
+		n.holders[name] = append(n.holders[name], t)
+	}
 }
 
 func (r *Resolver) renameConflictingTypesDec2023(ctx context.Context, toCheck *ast.TypeDef, other *ast.TypeDef, resolveEnums bool) bool {

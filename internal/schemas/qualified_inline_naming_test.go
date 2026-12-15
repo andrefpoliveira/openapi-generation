@@ -198,6 +198,32 @@ func resolveInlineNamingSpec(t *testing.T, yaml, rootName string, mode config.Na
 func resolveInlineNamingSpecWithWarnings(t *testing.T, yaml, rootName string, mode config.NameResolutionMode, scope ast.Scope, contextStack ast.ContextStack) (map[string]bool, []error) {
 	t.Helper()
 
+	types, warnings := resolveInlineNamingSpecTypes(t, yaml, rootName, mode, scope, contextStack)
+	return registeredNames(types), warnings
+}
+
+func resolveInlineNamingSpecTypes(t *testing.T, yaml, rootName string, mode config.NameResolutionMode, scope ast.Scope, contextStack ast.ContextStack) (ast.TypeDefs, []error) {
+	t.Helper()
+
+	result := resolveNamingWalks(t, yaml, mode, false, namingWalk{root: rootName, scope: scope, stack: contextStack})
+	return result.all, result.warnings
+}
+
+type namingWalk struct {
+	root  string
+	scope ast.Scope
+	stack ast.ContextStack
+}
+
+type namingResult struct {
+	roots    []*ast.TypeDef
+	all      ast.TypeDefs
+	warnings []error
+}
+
+func resolveNamingWalks(t *testing.T, yaml string, mode config.NameResolutionMode, keepOrder bool, walks ...namingWalk) namingResult {
+	t.Helper()
+
 	common, err := testutils.SetupTestEnvironment(testutils.TestEnvironmentOptions{
 		OpenAPIYAML: testutils.CreateOpenAPIDoc(yaml),
 	})
@@ -212,31 +238,71 @@ func resolveInlineNamingSpecWithWarnings(t *testing.T, yaml, rootName string, mo
 		Namer:     common.Namer,
 	}
 
-	rootSchema, exists := common.DocInfo.Doc.GetComponents().GetSchemas().Get(rootName)
-	require.True(t, exists)
-
 	warningLogger := logging.NewWarningLogger(false, nil)
 	ctx := logging.With(context.Background(), logging.NewLogger(zapcore.ErrorLevel))
 	ctx = logging.WithWarningLogger(ctx, warningLogger)
 
-	params := CreateTestParams(rootSchema, common.DocInfo)
-	if scope != "" {
-		params.Scope = scope
+	var result namingResult
+	for _, walk := range walks {
+		rootSchema, exists := common.DocInfo.Doc.GetComponents().GetSchemas().Get(walk.root)
+		require.True(t, exists, walk.root)
+
+		params := CreateTestParams(rootSchema, common.DocInfo)
+		if walk.scope != "" {
+			params.Scope = walk.scope
+		}
+		params.ContextStack = walk.stack
+
+		field, err := schemas.HandleSchema(ctx, params)
+		require.NoError(t, err)
+		require.NotNil(t, field.Type)
+		result.roots = append(result.roots, field.Type)
 	}
-	params.ContextStack = contextStack
-	_, err = schemas.HandleSchema(ctx, params)
-	require.NoError(t, err)
 
 	resolver, err := namer.NewResolver(common.Subsystem, nil)
 	require.NoError(t, err)
+	resolver.ResolveNames(ctx, common.Subsystem.Register, testImportConfig(), keepOrder, false)
 
-	resolver.ResolveNames(ctx, common.Subsystem.Register, testImportConfig(), false, false)
+	result.all = common.Subsystem.Register.AllTypes()
+	result.warnings = warningLogger.GetWarnings()
+	return result
+}
 
+func propertyType(t *testing.T, owner *ast.TypeDef, originalName string) *ast.TypeDef {
+	t.Helper()
+
+	require.NotNil(t, owner)
+	for _, field := range owner.Fields {
+		if field.OriginalName == originalName {
+			require.NotNil(t, field.Type, "%s.%s", owner.Name, originalName)
+			return field.Type
+		}
+	}
+	require.Failf(t, "missing property", "%s has no property %q", owner.Name, originalName)
+	return nil
+}
+
+func registeredNames(types ast.TypeDefs) map[string]bool {
 	names := map[string]bool{}
-	for _, td := range common.Subsystem.Register.AllTypes() {
+	for _, td := range types {
 		names[normalizeTestName(td.Name)] = true
 	}
-	return names, warningLogger.GetWarnings()
+	return names
+}
+
+// assertOneDeclarationPerName fails when two types in one output location
+// resolve to the same normalized name, which a name set cannot detect.
+func assertOneDeclarationPerName(t *testing.T, types ast.TypeDefs) {
+	t.Helper()
+
+	type declaration struct{ outputLocation, name string }
+	counts := map[declaration]int{}
+	for _, td := range types {
+		counts[declaration{td.OutputLocation, normalizeTestName(td.Name)}]++
+	}
+	for d, count := range counts {
+		assert.Equal(t, 1, count, "%q is declared %d times in %q", d.name, count, d.outputLocation)
+	}
 }
 
 // runQualifiedInlineNamingSpec walks the Root schema (cascading through the $ref
@@ -678,6 +744,35 @@ Holder:
       $ref: '#/components/schemas/FooBarBaz'
 `
 
+	const occupiedSuffixRoot = `Root:
+  type: object
+  properties:
+    foo:
+      $ref: '#/components/schemas/Foo'
+    fooBar:
+      $ref: '#/components/schemas/FooBar'
+    fooBar1:
+      $ref: '#/components/schemas/FooBar1'
+Foo:
+  type: object
+  properties:
+    bar:
+      type: object
+      properties:
+        a:
+          type: integer
+FooBar:
+  type: object
+  properties:
+    c:
+      type: number
+FooBar1:
+  type: object
+  properties:
+    d:
+      type: string
+`
+
 	tests := []struct {
 		name         string
 		mode         config.NameResolutionMode
@@ -765,6 +860,13 @@ Holder:
 			wantNames: []string{"holderstyle", "holderstyleenum1", "holderstyleenum2"},
 		},
 		{
+			name:         "numeric suffix skips an occupied name",
+			mode:         config.NameResolutionQualified,
+			schemas:      occupiedSuffixRoot,
+			wantNames:    []string{"foobar", "foobar1", "foobar2"},
+			wantWarnings: []string{`component "FooBar"`, `inline schema "Foo_bar"`},
+		},
+		{
 			name:        "shortest never joins the paths",
 			mode:        config.NameResolutionShortest,
 			schemas:     root + inlineFooBar + componentFooBarBaz,
@@ -775,9 +877,11 @@ Holder:
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			names, warnings := resolveInlineNamingSpecWithWarnings(t, tt.schemas, "Root", tt.mode, "", ast.ContextStack{
+			types, warnings := resolveInlineNamingSpecTypes(t, tt.schemas, "Root", tt.mode, "", ast.ContextStack{
 				{Type: ast.ContextTypeOperation, Identifier: "root"},
 			})
+			names := registeredNames(types)
+			assertOneDeclarationPerName(t, types)
 
 			for _, name := range tt.wantNames {
 				assert.True(t, names[name], "expected %q, got names: %v", name, names)
@@ -794,6 +898,127 @@ Holder:
 			for _, want := range tt.wantWarnings {
 				assert.ErrorContains(t, warnings[0], want)
 			}
+		})
+	}
+}
+
+func TestQualifiedInlineNaming_NumericSuffixAllocation(t *testing.T) {
+	const root = `Root:
+  type: object
+  properties:
+    foo:
+      $ref: '#/components/schemas/Foo'
+    f:
+      $ref: '#/components/schemas/F'
+    fooBar:
+      $ref: '#/components/schemas/FooBar'
+    fooBar1:
+      $ref: '#/components/schemas/FooBar1'
+    fooBar2:
+      $ref: '#/components/schemas/FooBar2'
+`
+	const components = `Foo:
+  type: object
+  properties:
+    bar:
+      type: object
+      properties:
+        a:
+          type: integer
+F:
+  type: object
+  properties:
+    ooBar:
+      type: object
+      properties:
+        b:
+          type: boolean
+FooBar:
+  type: object
+  properties:
+    c:
+      type: number
+FooBar1:
+  type: object
+  properties:
+    d:
+      type: string
+`
+	const fooBar2 = `FooBar2:
+  type: object
+  properties:
+    e:
+      type: integer
+`
+	const namespacedFooBar2 = `FooBar2:
+  type: object
+  x-speakeasy-model-namespace: other
+  properties:
+    e:
+      type: integer
+`
+
+	component := func(t *testing.T, types ast.TypeDefs, name string) *ast.TypeDef {
+		t.Helper()
+		for _, td := range types {
+			if td.IsComponent && td.OriginalName == name {
+				return td
+			}
+		}
+		require.Failf(t, "missing component", "%q", name)
+		return nil
+	}
+	tests := []struct {
+		name           string
+		mode           config.NameResolutionMode
+		schemas        string
+		wantComponents map[string]string
+		wantInlines    []string
+		wantLocations  map[string]string
+	}{
+		{
+			name:           "first free suffix after two occupied names",
+			mode:           config.NameResolutionQualified,
+			schemas:        root + components + fooBar2,
+			wantComponents: map[string]string{"FooBar": "FooBar", "FooBar1": "FooBar1", "FooBar2": "FooBar2"},
+			wantInlines:    []string{"foobar3", "foobar4"},
+		},
+		{
+			name:           "same name in another output location",
+			mode:           config.NameResolutionQualified,
+			schemas:        root + components + namespacedFooBar2,
+			wantComponents: map[string]string{"FooBar": "FooBar", "FooBar1": "FooBar1", "FooBar2": "FooBar2"},
+			wantInlines:    []string{"foobar2", "foobar3"},
+			wantLocations:  map[string]string{"FooBar2": "models/other"},
+		},
+		{
+			name:           "shortest never joins the paths",
+			mode:           config.NameResolutionShortest,
+			schemas:        root + components + fooBar2,
+			wantComponents: map[string]string{"FooBar": "FooBar", "FooBar1": "FooBar1", "FooBar2": "FooBar2"},
+			wantInlines:    []string{"bar", "oobar"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			types, _ := resolveInlineNamingSpecTypes(t, tt.schemas, "Root", tt.mode, "", ast.ContextStack{
+				{Type: ast.ContextTypeOperation, Identifier: "root"},
+			})
+			assertOneDeclarationPerName(t, types)
+
+			for original, want := range tt.wantComponents {
+				assert.Equal(t, want, component(t, types, original).Name)
+			}
+			for original, want := range tt.wantLocations {
+				assert.Equal(t, want, component(t, types, original).OutputLocation)
+			}
+
+			inlines := []string{
+				normalizeTestName(propertyType(t, component(t, types, "Foo"), "bar").Name),
+				normalizeTestName(propertyType(t, component(t, types, "F"), "ooBar").Name),
+			}
+			assert.ElementsMatch(t, tt.wantInlines, inlines)
 		})
 	}
 }
