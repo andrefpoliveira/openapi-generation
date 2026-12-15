@@ -365,7 +365,43 @@ func (r *Resolver) warnQualifiedNameCollision(ctx context.Context, typeDefs ast.
 	}
 
 	var node *yaml.Node
-	qualifiedInlineRenamed := false
+	renamed := false
+	hasQualifiedInline := false
+	for i, t := range typeDefs {
+		labels := r.getOrCollectLabels(t)
+		if !labels.qualifiedInline {
+			continue
+		}
+		hasQualifiedInline = true
+		if !SameClassName(t.Name, originalNames[i]) && labels.hasSelectedFrom(labelSource(ast.ContextTypeRefName), labelSource("duplicate_count")) {
+			renamed = true
+			node = t.GetLocationNode()
+			break
+		}
+	}
+	if !renamed && hasQualifiedInline {
+		for i, t := range typeDefs {
+			if !t.IsComponent || SameClassName(t.Name, originalNames[i]) {
+				continue
+			}
+			if slices.ContainsFunc(r.getOrCollectLabels(t).Selected, func(l *LabelWithSource) bool {
+				return l.Source != labelSource("original_name") && l.Source != labelSource(ast.ContextTypeInputOutput)
+			}) {
+				renamed = true
+				node = t.GetLocationNode()
+				break
+			}
+		}
+	}
+	if !renamed {
+		return
+	}
+
+	type position struct {
+		kind, originalName string
+		line, column       int
+	}
+	listed := map[position]bool{}
 	var schemas []string
 	for i, t := range typeDefs {
 		kind := "inline schema"
@@ -375,27 +411,17 @@ func (r *Resolver) warnQualifiedNameCollision(ctx context.Context, typeDefs ast.
 		schema := fmt.Sprintf("%s %q", kind, originalNames[i])
 
 		location := t.GetLocationNode()
-		if location != nil && location.Line > 0 {
-			schema += fmt.Sprintf(" [line %d]", location.Line)
-			// Input and output variants of one schema share its location
-			if !slices.Contains(schemas, schema) {
-				schemas = append(schemas, schema)
-			}
-		} else {
+		if location == nil || location.Line <= 0 || location.Column <= 0 {
 			schemas = append(schemas, schema)
+			continue
 		}
-		// Counts only parent and numeric labels: a union colliding with its own
-		// member is renamed with "union", but so is any other qualified union, enum
-		// or union member whose data type sets it apart, which goes unreported.
-		labels := r.getOrCollectLabels(t)
-		if !qualifiedInlineRenamed && labels.qualifiedInline &&
-			labels.hasSelectedFrom(labelSource(ast.ContextTypeRefName), labelSource("duplicate_count")) {
-			qualifiedInlineRenamed = true
-			node = location
+		// Input and output variants of one schema share its location
+		key := position{kind: kind, originalName: originalNames[i], line: location.Line, column: location.Column}
+		if listed[key] {
+			continue
 		}
-	}
-	if !qualifiedInlineRenamed {
-		return
+		listed[key] = true
+		schemas = append(schemas, fmt.Sprintf("%s [line %d:%d]", schema, location.Line, location.Column))
 	}
 
 	if r.logger != nil {
