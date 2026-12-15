@@ -722,10 +722,9 @@ func (s *Schemas) handleObject(ctx context.Context, params Params, nullable bool
 	// Under qualified name resolution, an inline object with an explicit name
 	// (title, anchor, or x-speakeasy-name-override) is the nearest enclosing
 	// named schema for its own unnamed children: push it as their naming root
-	// so they qualify from the explicit name rather than the component above it.
+	// so they qualify from the explicit name rather than any component above it.
 	if s.Config.Generation.NameResolutionAtLeastQualified() &&
 		!params.Schema.IsReference() && refType == "" && typeName != "" &&
-		params.ContextStack.HasFrameOfType(ast.ContextTypeRefName) &&
 		s.hasExplicitSchemaName(schema) {
 		// ContextStack may have been appended above (shares params.ContextStack's backing array)
 		params.ContextStack = params.ContextStack.Clone()

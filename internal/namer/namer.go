@@ -121,8 +121,9 @@ func (n *Namer) GetTypeName(ctx context.Context, s *oas3.JSONSchema[oas3.Referen
 // introduce conflicts.
 //
 // Returns false when:
-//   - the schema has no component ancestor (no refName frame)
-//   - any frame between the component and the property is not part of a plain
+//   - the schema has no named ancestor (no refName frame from a component or an
+//     explicitly named inline object)
+//   - any frame between the named ancestor and the property is not part of a plain
 //     property chain (operations, request/response bodies, oneOf positions, ...)
 //
 // A property chain that already carries the component prefix is qualified

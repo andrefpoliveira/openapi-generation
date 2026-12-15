@@ -46,7 +46,8 @@ import (
 //
 //	rooted at the nearest explicit name:
 //	  S13 children of titled/overridden inline objects  TitledParent.settings(title: Preferences).tier
-//	      -> PreferencesTier (the explicit name, not the component, is the root)
+//	      -> PreferencesTier (the explicit name, not the component, is the root;
+//	      also without a component ancestor, e.g. a titled operation request body)
 //
 // S14 covers structurally identical inline schemas shared by several parents:
 // under qualified they split into per-parent prefixed types instead of merging
@@ -396,6 +397,30 @@ func TestQualifiedInlineNaming_NoComponentAncestor(t *testing.T) {
 	})
 
 	assert.True(t, names["status"], "operation-scoped inline schemas are untouched by the qualified mode, got names: %v", names)
+}
+
+// S13 without a component ancestor: a titled operation request body is the
+// nearest named schema for its own inline properties.
+func TestQualifiedInlineNaming_TitledOperationBody(t *testing.T) {
+	const schemasYAML = `Payload:
+  title: Preferences
+  type: object
+  properties:
+    tier:
+      type: string
+      enum:
+        - low
+        - high
+`
+
+	names := resolveInlineNamingSpec(t, schemasYAML, "Payload", config.NameResolutionQualified, ast.ScopeOperations, ast.ContextStack{
+		{Type: ast.ContextTypeOperation, Identifier: "createWidget"},
+		{Type: ast.ContextTypeRequestBody, Identifier: "requestBody"},
+		{Type: ast.ContextTypeRequestMediaType, Identifier: "application/json"},
+	})
+
+	assert.True(t, names["preferencestier"], "expected the title to root the inline property name, got names: %v", names)
+	assert.False(t, names["tier"], "unexpected bare name, got names: %v", names)
 }
 
 // S14: structurally identical inline schemas shared by several parents split
