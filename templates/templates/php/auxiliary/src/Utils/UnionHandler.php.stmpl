@@ -156,7 +156,7 @@ final class UnionHandler implements SubscribingHandlerInterface
         {{- else}}
 
         $exceptions = '';
-        foreach ($this->reorderTypes($type)['params'] as $possibleType) {
+        foreach ([...$this->exactPrimitiveMembers($data, $type['params']), ...$this->reorderTypes($type)['params']] as $possibleType) {
 
             $typeToTry = $possibleType['name'];
             if ($typeToTry === 'array') {
@@ -220,7 +220,7 @@ final class UnionHandler implements SubscribingHandlerInterface
      */
     private function matchSimpleType(mixed $data, array $type, Context $context): mixed
     {
-        foreach ($type['params'] as $possibleType) {
+        foreach ([...$this->exactPrimitiveMembers($data, $type['params']), ...$type['params']] as $possibleType) {
             if ($this->isPrimitiveType($possibleType['name']) && ! $this->testPrimitive($data, $possibleType['name'])) {
                 continue;
             }
@@ -350,6 +350,22 @@ final class UnionHandler implements SubscribingHandlerInterface
         }
 
         return false;
+    }
+
+    /**
+     * @param  mixed  $data
+     * @param  array<array-key, mixed>  $members
+     * @return array<array-key, mixed>
+     */
+    private function exactPrimitiveMembers(mixed $data, array $members): array
+    {
+        return array_filter($members, static fn (mixed $member): bool => is_array($member) && match ($member['name'] ?? null) {
+            'int', 'integer' => is_int($data),
+            'float', 'double' => is_float($data),
+            'bool', 'boolean' => is_bool($data),
+            'string' => is_string($data),
+            default => false,
+        });
     }
 
     /**
