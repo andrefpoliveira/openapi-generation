@@ -10,9 +10,11 @@ use OpenAPI\OpenAPI\Utils;
 use OpenAPI\OpenAPI\Utils\Retry;
 use PHPUnit\Framework\TestCase;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
+use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 
 
@@ -81,6 +83,61 @@ final class RetryTest extends TestCase
             $this->assertSame(503, $e->getCode());
         }
         $this->assertCount(1, $mock);
+    }
+
+    function testGlobalRetryConfigNoneRethrowsConnectException()
+    {
+        $connectException = new ConnectException('Connection timed out', new Request('GET', 'http://localhost'));
+        $mock = new MockHandler([
+            $connectException,
+            new Response(200, ['Content-Type' => 'application/json'], '{"retries":1}'),
+        ]);
+        $sdk = \OpenAPI\OpenAPI\SDK::builder()
+            ->setClient(new Client(['handler' => HandlerStack::create($mock)]))
+            ->setRetryConfig(new Retry\RetryConfigNone())
+            ->build();
+
+        try {
+            $sdk->retries->retriesGet(requestId: 'global-none-connect-error');
+            $this->fail('Expected the connection error to be rethrown.');
+        } catch (ConnectException $e) {
+            $this->assertSame($connectException, $e);
+        }
+        $this->assertCount(1, $mock);
+    }
+
+    function testPerCallRetryConfigNoneRethrowsConnectException()
+    {
+        $connectException = new ConnectException('Connection timed out', new Request('GET', 'http://localhost'));
+        $mock = new MockHandler([
+            $connectException,
+            new Response(200, ['Content-Type' => 'application/json'], '{"retries":1}'),
+        ]);
+        $sdk = \OpenAPI\OpenAPI\SDK::builder()
+            ->setClient(new Client(['handler' => HandlerStack::create($mock)]))
+            ->setRetryConfig(new Retry\RetryConfigBackoff(1, 50, 1.1, 1000, true))
+            ->build();
+        $options = Utils\Options::builder()->setRetryConfig(new Retry\RetryConfigNone())->build();
+
+        try {
+            $sdk->retries->retriesGet(requestId: 'per-call-none-connect-error', options: $options);
+            $this->fail('Expected the connection error to be rethrown.');
+        } catch (ConnectException $e) {
+            $this->assertSame($connectException, $e);
+        }
+        $this->assertCount(1, $mock);
+    }
+
+    function testPermanentErrorWithoutPreviousIsRethrown()
+    {
+        $permanentError = new Retry\PermanentError('Permanent failure');
+
+        try {
+            Retry\RetryUtils::retryWrapper(fn () => throw $permanentError, new Retry\RetryConfigBackoff(1, 50, 1.1, 1000, true), ['5xx']);
+            $this->fail('Expected the permanent error to be rethrown.');
+        } catch (Retry\PermanentError $e) {
+            $this->assertSame($permanentError, $e);
+        }
     }
 
     function testPerCallBackoffOverridesSdkNone()

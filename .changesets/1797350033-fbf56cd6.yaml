@@ -1,0 +1,10 @@
+id: 1797350033-fbf56cd6
+features:
+    - retries
+targets:
+    - php
+type: fix
+bump: patch
+description: rethrow the original exception when retries are disabled instead of raising a PHP Error
+author: 2ynn
+date: "2026-12-15"
