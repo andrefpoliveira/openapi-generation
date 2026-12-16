@@ -1,0 +1,3 @@
+## unions: 0.2.0 - 2026-12-16
+### :bug: Bug Fixes
+- add fixFlags.preserveEmptyObjects to keep empty JSON objects, and objects whose keys are exactly 0 to n-1 in order, as stdClass instances when read into free-form values or as the whole value of a union of one free-form map and one list, so they are written back as objects. Union property and constructor types with a free-form map member also admit stdClass. Serialization is unchanged. Enabled by default for new SDKs. Existing SDKs and configurations that supply a fixFlags map can opt in explicitly. *(commit by [@2ynn](https://github.com/2ynn))*

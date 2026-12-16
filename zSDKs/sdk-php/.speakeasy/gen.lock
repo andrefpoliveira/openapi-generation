@@ -38,7 +38,7 @@ features:
     responseFormat: 0.1.0
     retries: 0.1.9
     serverIDs: 2.81.1
-    unions: 0.1.14
+    unions: 0.2.0
     webhooks: 1.0.0
 trackedFiles:
   .gitattributes:
