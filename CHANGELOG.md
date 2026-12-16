@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.973.5] - 2026-12-16
+### :bug: Bug Fixes
+- [`328e106`](https://github.com/speakeasy-api/openapi-generation/commit/328e106cd1db64509b2a3efb65147f3f5c8c0ee8) - **php**: send global parameters set to a falsy value ([#289](https://github.com/speakeasy-api/openapi-generation/pull/289)) *(commit by [@2ynn](https://github.com/2ynn))*
+- [`8fdbb18`](https://github.com/speakeasy-api/openapi-generation/commit/8fdbb18d6c91f5c5640f756148b829059b301174) - **php**: rethrow the original exception when retries are disabled ([#290](https://github.com/speakeasy-api/openapi-generation/pull/290)) *(commit by [@2ynn](https://github.com/2ynn))*
+- [`778f244`](https://github.com/speakeasy-api/openapi-generation/commit/778f244758eedf83e5c4a7a29ab89ca78e0457f1) - **php**: measure retry elapsed time with a monotonic clock ([#291](https://github.com/speakeasy-api/openapi-generation/pull/291)) *(commit by [@2ynn](https://github.com/2ynn))*
+- [`22e11de`](https://github.com/speakeasy-api/openapi-generation/commit/22e11dec331b5190281459db59eb03a937d4ea47) - **php**: give each built SDK its own configuration ([#292](https://github.com/speakeasy-api/openapi-generation/pull/292)) *(commit by [@2ynn](https://github.com/2ynn))*
+- [`9a9c143`](https://github.com/speakeasy-api/openapi-generation/commit/9a9c1438a8248178990d5f18399fa5e21a084ed0) - **php**: honor retryConnectionErrors ([#293](https://github.com/speakeasy-api/openapi-generation/pull/293)) *(commit by [@2ynn](https://github.com/2ynn))*
+- [`fa657a9`](https://github.com/speakeasy-api/openapi-generation/commit/fa657a9aabbe3592cbe67959b2736736a2239621) - **php**: match retry status code ranges case-insensitively ([#294](https://github.com/speakeasy-api/openapi-generation/pull/294)) *(commit by [@2ynn](https://github.com/2ynn))*
+- [`06923cb`](https://github.com/speakeasy-api/openapi-generation/commit/06923cb4cd140c71849254388063a938bdee999d) - **php**: match union scalars by their type ([#295](https://github.com/speakeasy-api/openapi-generation/pull/295)) *(commit by [@2ynn](https://github.com/2ynn))*
+- [`82bd8b0`](https://github.com/speakeasy-api/openapi-generation/commit/82bd8b0901d2cdee833668353776ea11bd9e0e23) - **php**: serialize an empty optional map as an object ([#296](https://github.com/speakeasy-api/openapi-generation/pull/296)) *(commit by [@2ynn](https://github.com/2ynn))*
+- [`932fe72`](https://github.com/speakeasy-api/openapi-generation/commit/932fe725e2e8ab83c2a6161106015c2780151ceb) - **php**: percent-encode path parameters and reject dot segments ([#297](https://github.com/speakeasy-api/openapi-generation/pull/297)) *(commit by [@2ynn](https://github.com/2ynn))*
+
+
 ## [v2.973.4] - 2026-12-16
 ### :wrench: Chores
 - [`b5e8908`](https://github.com/speakeasy-api/openapi-generation/commit/b5e89087c7ace78ebdbef0992fee15b951eaa624) - use the generator app token in release and docs workflows ([#288](https://github.com/speakeasy-api/openapi-generation/pull/288)) *(commit by [@ThomasRooney](https://github.com/ThomasRooney))*
@@ -21392,3 +21405,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [v2.973.2]: https://github.com/speakeasy-api/openapi-generation/compare/v2.973.1...v2.973.2
 [v2.973.3]: https://github.com/speakeasy-api/openapi-generation/compare/v2.973.2...v2.973.3
 [v2.973.4]: https://github.com/speakeasy-api/openapi-generation/compare/v2.973.3...v2.973.4
+[v2.973.5]: https://github.com/speakeasy-api/openapi-generation/compare/v2.973.4...v2.973.5
