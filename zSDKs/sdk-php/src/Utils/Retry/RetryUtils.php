@@ -8,10 +8,13 @@ declare(strict_types=1);
 
 namespace OpenAPI\OpenAPI\Utils\Retry;
 
+use GuzzleHttp\Exception\RequestException;
+use Psr\Http\Client\NetworkExceptionInterface;
 use Psr\Http\Message\ResponseInterface;
 
 class RetryUtils
 {
+    private const CURL_RECV_ERROR = 56;
 
     /**
      * A wrapper for http send function to handle retries if necessary.
@@ -40,6 +43,9 @@ class RetryUtils
                 if ($config instanceof RetryConfigNone) {
                     throw $e;
                 } elseif ($config instanceof RetryConfigBackoff) {
+                    if (! $e instanceof TemporaryError && ! ($config->retryConnectionErrors && RetryUtils::isConnectionError($e))) {
+                        throw $e;
+                    }
                     $elapsed = floor((hrtime(true) - $start) / 1_000_000);
                     if ($elapsed > $config->maxElapsedTime) {
                         if ($e instanceof TemporaryError) {
@@ -133,5 +139,14 @@ class RetryUtils
         }
 
         return $final;
+    }
+
+    private static function isConnectionError(\Exception $e): bool
+    {
+        if ($e instanceof NetworkExceptionInterface) {
+            return true;
+        }
+
+        return $e instanceof RequestException && ! $e->hasResponse() && ($e->getHandlerContext()['errno'] ?? null) === self::CURL_RECV_ERROR;
     }
 }

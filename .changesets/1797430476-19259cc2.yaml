@@ -1,0 +1,10 @@
+id: 1797430476-19259cc2
+features:
+    - retries
+targets:
+    - php
+type: fix
+bump: patch
+description: honor retryConnectionErrors when retrying connection failures. Connection errors are retried only when the flag is true, which is the default for retries configured in the OpenAPI document and false for a RetryConfigBackoff created in code. Other exceptions are no longer retried, and status code retries are unchanged.
+author: 2ynn
+date: "2026-12-16"

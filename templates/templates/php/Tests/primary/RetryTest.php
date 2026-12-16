@@ -11,11 +11,16 @@ use OpenAPI\OpenAPI\Utils\Retry;
 use PHPUnit\Framework\TestCase;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Http\Client\NetworkExceptionInterface;
+use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ResponseInterface;
 
 
 final class RetryTest extends TestCase
@@ -296,14 +301,216 @@ final class RetryTest extends TestCase
     {
         CommonHelpers::recordTest('retries-connect-error');
 
-        $sdk = \OpenAPI\OpenAPI\SDK::builder()->setServerUrl(Helpers::getHttpBinUrl())->setRetryConfig(new Retry\RetryConfigBackoff(1, 50, 1.1, 1000, false))->build();
+        $transactions = [];
+        $handlerStack = HandlerStack::create();
+        $handlerStack->push(Middleware::history($transactions));
+
+        $sdk = \OpenAPI\OpenAPI\SDK::builder()
+            ->setServerUrl(Helpers::getHttpBinUrl())
+            ->setClient(new Client(['handler' => $handlerStack]))
+            ->setRetryConfig(new Retry\RetryConfigBackoff(1, 50, 1.1, 1000, false))
+            ->build();
 
         $this->assertInstanceOf(\OpenAPI\OpenAPI\SDK::class, $sdk);
 
-        $this->expectException(\GuzzleHttp\Exception\ConnectException::class);
-        $this->expectExceptionMessage('Failed to connect');
+        try {
+            $sdk->retries->retriesConnectErrorGet();
+            $this->fail('Expected the connection error to be thrown.');
+        } catch (ConnectException $e) {
+            $this->assertStringContainsString('Failed to connect', $e->getMessage());
+        }
+        $this->assertCount(1, $transactions);
+    }
 
-        $response = $sdk->retries->retriesConnectErrorGet();
+    /**
+     * @return array<string, array{Retry\RetryStrategy, \Exception}>
+     */
+    public static function connectionErrors(): array
+    {
+        $cases = [];
+        foreach (self::backoffStrategies() as $name => [$strategy]) {
+            $request = new Request('GET', 'http://localhost');
+            $cases["{$name}, guzzle connect exception"] = [$strategy, new ConnectException('Connection refused', $request)];
+            $cases["{$name}, custom network exception"] = [$strategy, new StubNetworkException('Network unreachable', $request)];
+            $cases["{$name}, connection reset before response"] = [$strategy, new RequestException('Connection reset by peer', $request, null, null, ['errno' => 56])];
+        }
+
+        return $cases;
+    }
+
+    #[DataProvider('connectionErrors')]
+    function testConnectionErrorRetriedWhenRetryConnectionErrorsEnabled(Retry\RetryStrategy $strategy, \Exception $connectionError)
+    {
+        $sends = 0;
+        $response = null;
+        $thrown = null;
+        try {
+            $response = Retry\RetryUtils::retryWrapper(
+                $this->sendSequence([$connectionError, new Response(200)], $sends),
+                $this->backoffConfig($strategy, true),
+                ['503'],
+            );
+        } catch (\Exception $e) {
+            $thrown = $e;
+        }
+
+        $this->assertSame(2, $sends);
+        $this->assertNull($thrown);
+        $this->assertSame(200, $response->getStatusCode());
+    }
+
+    #[DataProvider('connectionErrors')]
+    function testConnectionErrorNotRetriedWhenRetryConnectionErrorsDisabled(Retry\RetryStrategy $strategy, \Exception $connectionError)
+    {
+        $sends = 0;
+        $thrown = null;
+        try {
+            Retry\RetryUtils::retryWrapper(
+                $this->sendSequence([$connectionError, new Response(200)], $sends),
+                $this->backoffConfig($strategy, false),
+                ['503'],
+            );
+        } catch (\Exception $e) {
+            $thrown = $e;
+        }
+        $this->assertSame(1, $sends);
+        $this->assertSame($connectionError, $thrown);
+    }
+
+    /**
+     * @return array<string, array{Retry\RetryStrategy, bool, \Exception}>
+     */
+    public static function nonConnectionErrors(): array
+    {
+        $cases = [];
+        foreach (self::backoffStrategies() as $name => [$strategy]) {
+            foreach ([true, false] as $retryConnectionErrors) {
+                $flag = $retryConnectionErrors ? 'enabled' : 'disabled';
+                $request = new Request('GET', 'http://localhost');
+                $cases["{$name}, {$flag}, connection reset after response"] = [$strategy, $retryConnectionErrors, new RequestException('Connection reset by peer', $request, new Response(503), null, ['errno' => 56])];
+                $cases["{$name}, {$flag}, request exception with another error number"] = [$strategy, $retryConnectionErrors, new RequestException('Malformed URL', $request, null, null, ['errno' => 3])];
+                $cases["{$name}, {$flag}, request exception without handler context"] = [$strategy, $retryConnectionErrors, new RequestException('Request failed', $request)];
+                $cases["{$name}, {$flag}, runtime exception"] = [$strategy, $retryConnectionErrors, new \RuntimeException('Unexpected failure')];
+            }
+        }
+
+        return $cases;
+    }
+
+    #[DataProvider('nonConnectionErrors')]
+    function testNonConnectionErrorNotRetried(Retry\RetryStrategy $strategy, bool $retryConnectionErrors, \Exception $exception)
+    {
+        $sends = 0;
+        $thrown = null;
+        try {
+            Retry\RetryUtils::retryWrapper(
+                $this->sendSequence([$exception, new Response(200)], $sends),
+                $this->backoffConfig($strategy, $retryConnectionErrors),
+                ['503'],
+            );
+        } catch (\Exception $e) {
+            $thrown = $e;
+        }
+        $this->assertSame(1, $sends);
+        $this->assertSame($exception, $thrown);
+    }
+
+    /**
+     * @return array<string, array{Retry\RetryStrategy, bool}>
+     */
+    public static function backoffStrategiesWithRetryConnectionErrors(): array
+    {
+        $cases = [];
+        foreach (self::backoffStrategies() as $name => [$strategy]) {
+            $cases["{$name}, enabled"] = [$strategy, true];
+            $cases["{$name}, disabled"] = [$strategy, false];
+        }
+
+        return $cases;
+    }
+
+    #[DataProvider('backoffStrategiesWithRetryConnectionErrors')]
+    function testRetryableStatusRetriedRegardlessOfRetryConnectionErrors(Retry\RetryStrategy $strategy, bool $retryConnectionErrors)
+    {
+        $sends = 0;
+        $response = Retry\RetryUtils::retryWrapper(
+            $this->sendSequence([new Response(503), new Response(200)], $sends),
+            $this->backoffConfig($strategy, $retryConnectionErrors),
+            ['503'],
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(2, $sends);
+    }
+
+    function testSdkRetriesConnectExceptionWhenRetryConnectionErrorsEnabled()
+    {
+        $mock = new MockHandler([
+            new ConnectException('Connection refused', new Request('GET', 'http://localhost')),
+            new Response(200, ['Content-Type' => 'application/json'], '{"retries":1}'),
+        ]);
+        $sdk = \OpenAPI\OpenAPI\SDK::builder()
+            ->setClient(new Client(['handler' => HandlerStack::create($mock)]))
+            ->setRetryConfig(new Retry\RetryConfigBackoff(1, 1, 1.1, 1000, true))
+            ->build();
+
+        $response = $sdk->retries->retriesGet(requestId: 'connect-error-retried');
+
+        $this->assertSame(200, $response->httpMeta->response->getStatusCode());
+        $this->assertCount(0, $mock);
+    }
+
+    function testSdkRethrowsConnectExceptionWhenRetryConnectionErrorsDisabled()
+    {
+        $connectException = new ConnectException('Connection refused', new Request('GET', 'http://localhost'));
+        $mock = new MockHandler([
+            $connectException,
+            new Response(200, ['Content-Type' => 'application/json'], '{"retries":1}'),
+        ]);
+        $sdk = \OpenAPI\OpenAPI\SDK::builder()
+            ->setClient(new Client(['handler' => HandlerStack::create($mock)]))
+            ->setRetryConfig(new Retry\RetryConfigBackoff(1, 1, 1.1, 1000, false))
+            ->build();
+
+        try {
+            $sdk->retries->retriesGet(requestId: 'connect-error-not-retried');
+            $this->fail('Expected the connection error to be thrown.');
+        } catch (ConnectException $e) {
+            $this->assertSame($connectException, $e);
+        }
+        $this->assertCount(1, $mock);
+    }
+
+    /**
+     * @return array<string, array{Retry\RetryStrategy}>
+     */
+    private static function backoffStrategies(): array
+    {
+        return [
+            'backoff' => [Retry\RetryStrategy::BACKOFF],
+            'attempt count backoff' => [Retry\RetryStrategy::ATTEMPT_COUNT_BACKOFF],
+        ];
+    }
+
+    private function backoffConfig(Retry\RetryStrategy $strategy, bool $retryConnectionErrors): Retry\RetryConfigBackoff
+    {
+        return new Retry\RetryConfigBackoff(1, 1, 1.1, 1000, $retryConnectionErrors, $strategy, 3);
+    }
+
+    /**
+     * @param  array<\Exception|ResponseInterface>  $outcomes
+     */
+    private function sendSequence(array $outcomes, int &$sends): callable
+    {
+        return function () use (&$outcomes, &$sends): ResponseInterface {
+            $sends++;
+            $outcome = array_shift($outcomes);
+            if ($outcome instanceof \Exception) {
+                throw $outcome;
+            }
+
+            return $outcome;
+        };
     }
 
     function testPaginationWithRetries()
@@ -341,6 +548,19 @@ final class RetryTest extends TestCase
         }
     }
 
+}
+
+final class StubNetworkException extends \RuntimeException implements NetworkExceptionInterface
+{
+    public function __construct(string $message, private RequestInterface $request)
+    {
+        parent::__construct($message);
+    }
+
+    public function getRequest(): RequestInterface
+    {
+        return $this->request;
+    }
 }
 
 namespace OpenAPI\OpenAPI\Utils\Retry;
