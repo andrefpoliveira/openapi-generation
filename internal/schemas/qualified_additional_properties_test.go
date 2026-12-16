@@ -135,6 +135,66 @@ func TestQualifiedAdditionalProperties_ArrayValue(t *testing.T) {
 	}
 }
 
+func TestQualifiedAdditionalProperties_ArrayInsideMap(t *testing.T) {
+	for _, tt := range []struct{ title, item string }{
+		{"RootPref", "RootPrefAdditionalProperty"},
+		{"RootPrefs", "RootPref"},
+	} {
+		t.Run(tt.title, func(t *testing.T) {
+			prefs := fmt.Sprintf(`title: %s
+      type: object
+      properties: {label: {type: string}}
+      additionalProperties:
+        type: object
+        additionalProperties: {type: array, items: %s}`, tt.title, additionalPropertiesModeValue)
+			result := resolveNamingWalks(t, fmt.Sprintf(additionalPropertiesComponentSpec, prefs), config.NameResolutionQualified, false, additionalPropertiesComponentWalk)
+			owner := propertyType(t, propertyType(t, result.roots[0], "root"), "prefs")
+			assertTypeName(t, tt.title, owner)
+
+			value := additionalPropertiesValueType(t, owner)
+			require.Equal(t, ast.DataTypeMap, value.Type)
+			require.NotNil(t, value.ItemType)
+			require.Equal(t, ast.DataTypeArray, value.ItemType.Type)
+			item := value.ItemType.ItemType
+			assertTypeName(t, tt.item, item)
+			assertTypeName(t, tt.item+"Mode", propertyType(t, item, "mode"))
+			assertOneDeclarationPerName(t, result.all)
+			assert.Empty(t, result.warnings)
+		})
+	}
+}
+
+func TestQualifiedAdditionalProperties_ClosedEmptyObjectValue(t *testing.T) {
+	const closed = `{type: object, additionalProperties: false}`
+	for _, tt := range []struct{ name, title, value, wantValue string }{
+		{"direct", "RootPrefs", closed, "RootPrefsAdditionalProperty"},
+		{"inside a map", "RootPrefs", `{type: object, additionalProperties: ` + closed + `}`, "RootPrefsAdditionalProperty"},
+		{"inside an array", "RootPref", `{type: array, items: ` + closed + `}`, "RootPrefAdditionalProperty"},
+		{"without a matching title", "Preferences", closed, "RootPrefs"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			prefs := fmt.Sprintf(`title: %s
+      type: object
+      properties: {label: {type: string}}
+      additionalProperties: %s`, tt.title, tt.value)
+			result := resolveNamingWalks(t, fmt.Sprintf(additionalPropertiesComponentSpec, prefs), config.NameResolutionQualified, false, additionalPropertiesComponentWalk)
+			owner := propertyType(t, propertyType(t, result.roots[0], "root"), "prefs")
+			assert.Equal(t, ast.DataTypeClass, owner.Type)
+			assertTypeName(t, tt.title, owner)
+
+			value := additionalPropertiesValueType(t, owner)
+			for value.Type == ast.DataTypeMap || value.Type == ast.DataTypeArray {
+				require.NotNil(t, value.ItemType)
+				value = value.ItemType
+			}
+			assert.Equal(t, ast.DataTypeClass, value.Type)
+			assertTypeName(t, tt.wantValue, value)
+			assertOneDeclarationPerName(t, result.all)
+			assert.Empty(t, result.warnings)
+		})
+	}
+}
+
 func TestQualifiedAdditionalProperties_TitledPropertyOfComponent(t *testing.T) {
 	tests := []struct {
 		name          string
@@ -154,6 +214,13 @@ func TestQualifiedAdditionalProperties_TitledPropertyOfComponent(t *testing.T) {
 			name:          "unnamed value whose property path name matches the title",
 			title:         "RootPrefs",
 			value:         additionalPropertiesModeValue,
+			wantValue:     "RootPrefsAdditionalProperty",
+			wantValueMode: "RootPrefsAdditionalPropertyMode",
+		},
+		{
+			name:          "value with fixed properties declares its own class",
+			title:         "RootPrefs",
+			value:         `{type: object, properties: {mode: {type: string, enum: [low, high]}}, additionalProperties: {$ref: '#/components/schemas/Entry'}}`,
 			wantValue:     "RootPrefsAdditionalProperty",
 			wantValueMode: "RootPrefsAdditionalPropertyMode",
 		},

@@ -3146,14 +3146,32 @@ func (s *Schemas) emitsAdditionalPropertiesField(ctx context.Context, schema *oa
 }
 
 // The value and the object are both declared. Keep the value's original path
-// unless it would take the owner's name. Arrays declare their item type.
+// unless it would take the owner's name. Arrays and unnamed pure maps pass
+// their naming context to the item, but only arrays singularize it.
 func (s *Schemas) additionalPropertiesValueContextStack(ctx context.Context, value *oas3.JSONSchema[oas3.Referenceable], unrooted, rooted ast.ContextStack, objectName string) (ast.ContextStack, error) {
 	stack := unrooted.Clone()
-	for !value.IsReference() && value.IsSchema() && value.GetSchema().Items != nil {
-		singularizeItemName(stack)
-		value = value.GetSchema().Items
+	for !value.IsReference() && value.IsSchema() {
+		schema := value.GetSchema()
+		typ, _, _ := openapi.GetResolvedType(ctx, value.MustGetResolvedSchema())
+		if typ == "array" && schema.Items != nil {
+			singularizeItemName(stack)
+			value = schema.Items
+			continue
+		}
+		if s.hasExplicitSchemaName(schema) {
+			return unrooted, nil
+		}
+		item := schema.AdditionalProperties
+		if typ != "object" || schema.GetProperties().Len() > 0 || item == nil {
+			break
+		}
+		// additionalProperties: false declares an empty class instead of a map
+		if item.IsBool() && !*item.GetBool() {
+			break
+		}
+		value = item
 	}
-	if value.IsReference() || !value.IsSchema() || s.hasExplicitSchemaName(value.GetSchema()) {
+	if value.IsReference() || !value.IsSchema() {
 		return unrooted, nil
 	}
 
