@@ -97,4 +97,44 @@ final class GlobalsAdditionalTest extends TestCase
         $this->assertEquals(200, $response->httpMeta->response->getStatusCode());
         $this->assertEquals('false', $response->res->headers['Globalheaderparam']);
     }
+
+    public function testGlobalHeaderGetUsesFalseGlobal(): void
+    {
+        $sdk = \OpenAPI\OpenAPI\SDK::builder()->setServerUrl(Helpers::getHttpBinUrl())->setGlobalHeaderParam(false)->build();
+
+        $response = $sdk->globals->globalsHeaderGet();
+
+        $this->assertEquals(200, $response->httpMeta->response->getStatusCode());
+        $this->assertEquals('false', $response->res->headers['Globalheaderparam']);
+    }
+
+    public function testGlobalPathParameterGetUsesZeroGlobal(): void
+    {
+        $sdk = \OpenAPI\OpenAPI\SDK::builder()->setServerUrl(Helpers::getHttpBinUrl())->setGlobalPathParam(0)->build();
+
+        $response = $sdk->globals->globalPathParameterGet();
+
+        $this->assertEquals(200, $response->httpMeta->response->getStatusCode());
+        $this->assertEquals(Helpers::getHttpBinUrl() . '/anything/globals/pathParameter/0', $response->res->url);
+    }
+
+    public function testGlobalsQueryParameterGetUsesZeroStringGlobal(): void
+    {
+        $sdk = \OpenAPI\OpenAPI\SDK::builder()->setServerUrl(Helpers::getHttpBinUrl())->setGlobalQueryParam('0')->build();
+
+        $response = $sdk->globals->globalsQueryParameterGet();
+
+        $this->assertEquals(200, $response->httpMeta->response->getStatusCode());
+        $this->assertEquals('0', $response->res->args->globalQueryParam);
+    }
+
+    public function testGlobalsQueryParameterGetUsesEmptyStringGlobal(): void
+    {
+        $sdk = \OpenAPI\OpenAPI\SDK::builder()->setServerUrl(Helpers::getHttpBinUrl())->setGlobalQueryParam('')->build();
+
+        $response = $sdk->globals->globalsQueryParameterGet();
+
+        $this->assertEquals(200, $response->httpMeta->response->getStatusCode());
+        $this->assertSame('', $response->res->args->globalQueryParam);
+    }
 }

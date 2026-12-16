@@ -1,0 +1,10 @@
+id: 1797368704-c2eb8a66
+features:
+    - globals
+targets:
+    - php
+type: fix
+bump: patch
+description: honor global parameters set to falsy values such as false, 0 or an empty string
+author: 2ynn
+date: "2026-12-15"
