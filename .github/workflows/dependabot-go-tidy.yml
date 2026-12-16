@@ -103,8 +103,8 @@ jobs:
                     exit 1
                   fi
 
-                  git config user.name "speakeasybot"
-                  git config user.email "support@speakeasy.com"
+                  git config user.name "speakeasy-generator-bot[bot]"
+                  git config user.email "327484896+speakeasy-generator-bot[bot]@users.noreply.github.com"
                   git add -- go.mod go.sum ':(glob)**/go.mod' ':(glob)**/go.sum'
                   git commit -m "chore: tidy Go modules"
                   git push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${BRANCH}"
