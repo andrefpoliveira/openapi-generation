@@ -282,6 +282,50 @@ final class RetryTest extends TestCase
         );
     }
 
+    function testRetriesRetryConnectionErrorsReject()
+    {
+        CommonHelpers::recordTest('retries-retry-connection-errors-reject');
+
+        $this->assertConnectionErrorRetried('{"reject_count": 1}', ConnectException::class);
+    }
+
+    function testRetriesRetryConnectionErrorsReset()
+    {
+        CommonHelpers::recordTest('retries-retry-connection-errors-reset');
+
+        $this->assertConnectionErrorRetried('{"reset_count": 1}', RequestException::class);
+    }
+
+    /**
+     * @param  class-string<\Exception>  $transportError
+     */
+    private function assertConnectionErrorRetried(string $faultSettings, string $transportError): void
+    {
+        $transactions = [];
+        $handlerStack = HandlerStack::create();
+        $handlerStack->push(Middleware::history($transactions));
+        $sdk = \OpenAPI\OpenAPI\SDK::builder()
+            ->setServerUrl(Helpers::getHttpBinUrl())
+            ->setClient(new Client(['handler' => $handlerStack]))
+            ->build();
+        $requestId = uniqid();
+
+        $response = $sdk->retries->retriesGetRetryConnectionErrors(faultSettings: $faultSettings, numRetries: 2, requestId: $requestId, requestIdQueryParameter: $requestId);
+
+        $this->assertSame(200, $response->httpMeta->response->getStatusCode());
+        $this->assertNotNull($response->retries);
+        $this->assertSame(2, $response->retries->retries);
+
+        $attempts = array_map(
+            fn (array $transaction) => $transaction['error'] !== null ? get_class($transaction['error']) : $transaction['response']->getStatusCode(),
+            $transactions,
+        );
+        $this->assertSame([$transportError, 503, 200], $attempts);
+        if ($transactions[0]['error'] instanceof RequestException) {
+            $this->assertFalse($transactions[0]['error']->hasResponse());
+        }
+    }
+
     function testRetriesTimeout()
     {
         CommonHelpers::recordTest('retries-timeout');
@@ -437,6 +481,43 @@ final class RetryTest extends TestCase
             $this->sendSequence([new Response(503), new Response(200)], $sends),
             $this->backoffConfig($strategy, $retryConnectionErrors),
             ['503'],
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(2, $sends);
+    }
+
+    /**
+     * @return array<string, array{int, array<string>, bool}>
+     */
+    public static function retryableStatusCodes(): array
+    {
+        return [
+            'uppercase range' => [503, ['5XX'], true],
+            'lowercase range' => [503, ['5xx'], true],
+            'mixed case range' => [503, ['5xX'], true],
+            'other range' => [503, ['4XX'], false],
+            'exact code' => [503, ['503'], true],
+            'status outside range' => [404, ['5XX'], false],
+        ];
+    }
+
+    /**
+     * @param  array<string>  $statusCodes
+     */
+    #[DataProvider('retryableStatusCodes')]
+    function testIsRetryableResponse(int $status, array $statusCodes, bool $expected)
+    {
+        $this->assertSame($expected, Retry\RetryUtils::isRetryableResponse(new Response($status), $statusCodes));
+    }
+
+    function testUppercaseRangeRetried()
+    {
+        $sends = 0;
+        $response = Retry\RetryUtils::retryWrapper(
+            $this->sendSequence([new Response(503), new Response(200)], $sends),
+            new Retry\RetryConfigBackoff(1, 1, 1.1, 1000, false),
+            ['5XX'],
         );
 
         $this->assertSame(200, $response->getStatusCode());

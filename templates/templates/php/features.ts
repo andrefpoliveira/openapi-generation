@@ -183,8 +183,6 @@ function isTestSkipped(test: string): boolean {
     "response-bodies-accept-header-override",
     "response-bodies-multiline-string",
     "response-bodies2xx-json-object-all-optional-properties",
-    "retries-retry-connection-errors-reject",
-    "retries-retry-connection-errors-reset",
     "servers-override-global-server-url",
     "servers-override-operation-server-url",
     "status-code2-xx",

@@ -113,7 +113,7 @@ class RetryUtils
 
         $final = false;
         foreach ($statusCodes as $code) {
-            if (! preg_match('/^[0-9]xx$/', $code)) {
+            if (! preg_match('/^[0-9]xx$/i', $code)) {
                 $final = $code === $actual;
                 if ($final) {
                     break;
@@ -122,12 +122,12 @@ class RetryUtils
                 continue;
             }
 
-            $expectFamily = mb_substr($code, 0, 1);
+            $expectFamily = substr($code, 0, 1);
             if (! $expectFamily) {
                 throw new \Exception('Invalid status code range');
             }
 
-            $actualFamily = mb_substr($actual, 0, 1);
+            $actualFamily = substr($actual, 0, 1);
             if (! $actualFamily) {
                 throw new \Exception('Invalid response status code: {$actual}');
             }

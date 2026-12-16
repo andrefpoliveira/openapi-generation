@@ -1,0 +1,10 @@
+id: 1797368706-f435d385
+features:
+    - retries
+targets:
+    - php
+type: fix
+bump: patch
+description: match retry status code ranges case-insensitively, supporting both 5XX and 5xx
+author: 2ynn
+date: "2026-12-15"
