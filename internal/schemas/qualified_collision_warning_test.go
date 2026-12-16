@@ -56,6 +56,8 @@ FooBar:
 		schemas      string
 		wantNames    []string
 		wantNoNames  []string
+		wantBar      string
+		wantOther    string
 		wantWarnings []string
 		wantEntries  map[string]int
 	}{
@@ -70,21 +72,24 @@ FooBar:
 		{
 			name:         "component renamed after the inline schema referencing it",
 			schemas:      referenceRoot + foo + inlineBar + componentRef,
-			wantNames:    []string{"foobar", "itemfoobar"},
+			wantBar:      "FooBar",
+			wantOther:    "ItemFooBar",
 			wantWarnings: []string{"2 schemas"},
 			wantEntries:  map[string]int{`component "FooBar"`: 1, `inline schema "Foo_bar"`: 1},
 		},
 		{
 			name:         "component renamed before the inline schema referencing it",
 			schemas:      referenceRoot + foo + componentRef + inlineBar,
-			wantNames:    []string{"foobar", "itemfoobar"},
+			wantBar:      "FooBar",
+			wantOther:    "ItemFooBar",
 			wantWarnings: []string{"2 schemas"},
 			wantEntries:  map[string]int{`component "FooBar"`: 1, `inline schema "Foo_bar"`: 1},
 		},
 		{
 			name:        "title on the inline schema referencing the component",
 			schemas:     referenceRoot + foo + titledInlineBar + componentRef,
-			wantNames:   []string{"details", "foobar"},
+			wantBar:     "Details",
+			wantOther:   "FooBar",
 			wantNoNames: []string{"itemfoobar"},
 		},
 	}
@@ -98,6 +103,14 @@ FooBar:
 				stack: ast.ContextStack{{Type: ast.ContextTypeOperation, Identifier: "root"}},
 			})
 			assertOneDeclarationPerName(t, result.all)
+			if tt.wantBar != "" {
+				foo := propertyType(t, result.roots[0], "foo")
+				bar := propertyType(t, foo, "bar")
+				other := propertyType(t, foo, "other")
+				assertTypeName(t, tt.wantBar, bar)
+				assertTypeName(t, tt.wantOther, other)
+				assert.Same(t, other, propertyType(t, bar, "item"))
+			}
 			names, warnings := registeredNames(result.all), result.warnings
 
 			for _, name := range tt.wantNames {
