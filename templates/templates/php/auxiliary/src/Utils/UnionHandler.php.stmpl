@@ -63,7 +63,7 @@ final class UnionHandler implements SubscribingHandlerInterface
         {{- if .Global.Config.EnableOpenEnums}}
         if (is_array($data) && $this->hasOpenEnum($type, true)) {
             if ($data === []) {
-                return [];
+                return $context->getNavigator()->accept($data, $this->emptyArrayType($type));
             }
             foreach ($this->membersForCollection($type['params'], $data) as $member) {
                 if ($this->matchesCollectionItem($member, $data)) {
@@ -92,7 +92,7 @@ final class UnionHandler implements SubscribingHandlerInterface
                     return $this->matchAssociativeArrayType($data, $type, $context);
                 }
             } elseif (is_array($data)) {
-                $resolvedType = ['name' => 'array', 'params' => []];
+                $resolvedType = $this->emptyArrayType($type);
             } elseif ($this->paramsLookLikeUnionDiscriminator($type)) {
                 $resolvedType = ['name' => get_class($data), 'params' => []];
             } else {
@@ -211,6 +211,30 @@ final class UnionHandler implements SubscribingHandlerInterface
         //   params[1] = discriminator field name
         //   params[2] = mapping of discriminator value -> FQCN
         return count($type['params']) === 3 && $type['params'][0] === null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $type
+     * @return array<string, mixed>
+     */
+    private function emptyArrayType(array $type): array
+    {
+        $mapMember = null;
+        foreach ($type['params'] as $member) {
+            // The type parser leaves a parenthesized alternative unresolved, e.g. "(string[]|null)".
+            if (is_array($member) && str_starts_with((string) ($member['name'] ?? ''), '(')) {
+                return ['name' => 'array', 'params' => []];
+            }
+            if (! is_array($member) || ($member['name'] ?? null) !== 'array') {
+                continue;
+            }
+            if (count($member['params']) !== 2 || $member['params'][0]['name'] !== 'string') {
+                return ['name' => 'array', 'params' => []];
+            }
+            $mapMember ??= $member;
+        }
+
+        return $mapMember ?? ['name' => 'array', 'params' => []];
     }
 
     /**

@@ -1,0 +1,10 @@
+id: 1797368706-3cd44358
+features:
+    - unions
+targets:
+    - php
+type: fix
+bump: patch
+description: serialize empty optional and nullable maps as JSON objects instead of lists, including unions whose only collection members are maps
+author: 2ynn
+date: "2026-12-15"

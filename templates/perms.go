@@ -1633,6 +1633,7 @@ var fileMode = map[string]fs.FileMode{
 	"templates/php/Tests/secondary/PaginationTest.php":                                                             0o644,
 	"templates/php/Tests/secondary/ServersTest.php":                                                                0o644,
 	"templates/php/Tests/secondary/UnionScalarsAdditionalTest.php":                                                 0o644,
+	"templates/php/Tests/secondary/UnionTest.php":                                                                  0o644,
 	"templates/php/Tests/security-options":                                                                         0o20000000755,
 	"templates/php/Tests/security-options/AuthAdditionalTest.php":                                                  0o644,
 	"templates/php/Tests/tertiary":                                                                                 0o20000000755,

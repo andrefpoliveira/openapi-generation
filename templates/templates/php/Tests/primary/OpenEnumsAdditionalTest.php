@@ -105,6 +105,17 @@ final class OpenEnumsAdditionalTest extends TestCase
         }
     }
 
+    public function testEmptyOptionalMapOfOpenEnumsSerializesAsObject(): void
+    {
+        $serializer = JSON::createSerializer();
+        $enum = Shared\Color::class;
+        self::assertSame('{}', $serializer->serialize([], 'json', null, 'array<string, '.$enum.'>|null'));
+        self::assertSame('{}', $serializer->serialize([], 'json', null, 'array<string, '.$enum.'>|array<string, '.$enum.'|int>|null'));
+        self::assertSame('[]', $serializer->serialize([], 'json', null, 'array<'.$enum.'>|null'));
+        self::assertSame('[]', $serializer->serialize([], 'json', null, 'array<string, '.$enum.'>|array<string>'));
+        self::assertSame('[]', $serializer->serialize([], 'json', null, 'array<string, '.$enum.'>|(array<string>|null)'));
+    }
+
     public function testCollectionUnionKeepsUnknownValuesBesidePrimitiveCollections(): void
     {
         $serializer = JSON::createSerializer();

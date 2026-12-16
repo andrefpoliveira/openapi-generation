@@ -16,6 +16,9 @@ use OpenAPI\OpenAPI\Models\Shared\Tag;
 use OpenAPI\OpenAPI\Models\Shared\TaggedObject1;
 use OpenAPI\OpenAPI\Models\Shared\NullableOneOfRefInObject;
 use OpenAPI\OpenAPI\Models\Shared\NullableOneOfTypeInObject;
+use OpenAPI\OpenAPI\Models\Shared\ObjectWithOptionalNullableFields;
+use OpenAPI\OpenAPI\Models\Shared\OpenUnionSiblings;
+use OpenAPI\OpenAPI\Models\Shared\SiblingFreeform;
 use OpenAPI\OpenAPI\Models\Shared\TypedObject1;
 use OpenAPI\OpenAPI\Models\Shared\TypedObject1Type;
 use OpenAPI\OpenAPI\Models\Shared\TypedObject2;
@@ -81,6 +84,34 @@ final class UnionTest extends TestCase
             '{"json":{"config":{},"items":[]}}',
             $serializer->serialize(new CollectionOneOfPostRes(json: ['config' => new \stdClass(), 'items' => []]), 'json'),
         );
+    }
+
+    public function testEmptyOptionalMapSerializesAsObject(): void
+    {
+        $serializer = JSON::createSerializer();
+        self::assertSame(
+            '{"reqStr":"value","optNullArr":[],"optNullDecimalStrMap":{},"optNullMap":{}}',
+            $serializer->serialize(new ObjectWithOptionalNullableFields(reqStr: 'value', optNullArr: [], optNullDecimalStrMap: [], optNullMap: []), 'json'),
+        );
+        self::assertSame('{"additionalProperties":{}}', $serializer->serialize(new SiblingFreeform(additionalProperties: []), 'json'));
+        self::assertSame(
+            '{"labelOrShapeMap":{},"labelOrShapeMapEntry":{},"labelOrShapeMapOrSettings":{},"labelsOrShapes":[]}',
+            $serializer->serialize(new OpenUnionSiblings(labelOrShapeMap: [], labelOrShapeMapEntry: [], labelOrShapeMapOrSettings: [], labelsOrShapes: []), 'json'),
+        );
+        $mapOfMaps = 'array<string, array<string, mixed>>|null';
+        self::assertSame('{}', $serializer->serialize([], 'json', null, $mapOfMaps));
+        self::assertSame('{"inner":{}}', $serializer->serialize(['inner' => []], 'json', null, $mapOfMaps));
+        self::assertSame('{"k":{}}', $serializer->serialize(['k' => []], 'json', null, 'array<string, array<string, mixed>|null>'));
+        self::assertSame('[]', $serializer->serialize([], 'json', null, 'array<string, string>|(array<string>|null)'));
+    }
+
+    public function testEmptyOptionalMapRoundTripsAsObject(): void
+    {
+        $serializer = JSON::createSerializer();
+        $json = '{"reqStr":"value","optNullArr":[],"optNullMap":{}}';
+        $model = $serializer->deserialize($json, ObjectWithOptionalNullableFields::class, 'json');
+        self::assertSame([], $model->optNullMap);
+        self::assertSame($json, $serializer->serialize($model, 'json'));
     }
 
     public function testCollectionOneOfPost(): void
@@ -150,10 +181,10 @@ final class UnionTest extends TestCase
         $this->assertStringContainsString('"tag":"tag1"', $json);
         $this->assertStringContainsString('image.png', $json);
 
-        // Empty array held by a union-typed property: must serialize as [] rather than
+        // Empty array held by a union-typed property: must serialize as {} rather than
         // reflecting over the value (get_class() on an array is fatal).
         $empty = new CircularMultiLevelMiddle(level3: []);
-        $this->assertEquals('{"level3":[]}', $serializer->serialize($empty, 'json'));
+        $this->assertEquals('{"level3":{}}', $serializer->serialize($empty, 'json'));
     }
 
 
