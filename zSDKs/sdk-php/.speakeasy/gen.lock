@@ -704,7 +704,7 @@ trackedFiles:
   src/Hooks/MobileAuthOAuth2Scope.php:
     last_write_checksum: sha1:59ad0b98557debd6db44f209256aff33ad2a9ef3
   src/Hooks/SDKHooks.php:
-    last_write_checksum: sha1:6675a0b1390301c5a42af289865c07af7d56c12f
+    last_write_checksum: sha1:5a53a6cbd865e3e39e80158c752784db0c3eea28
   src/Hooks/SDKInitHook.php:
     last_write_checksum: sha1:60f7fe6d8aed94612b35e5656f4b5e7f20fd149f
   src/Hooks/Session.php:
@@ -842,7 +842,7 @@ trackedFiles:
   src/SDK.php:
     last_write_checksum: sha1:3da40058aaea85df67547ada145c7ac8ce99099f
   src/SDKBuilder.php:
-    last_write_checksum: sha1:fa5ab1af0c415d695fc2d245b23c046fe82a13e1
+    last_write_checksum: sha1:bfafcc2afe124ba32444571a2549bded160fd7fd
   src/SDKConfiguration.php:
     last_write_checksum: sha1:f4bc184a2157951d5f1665320c9d8cd6f8c92844
   src/SDKException.php:

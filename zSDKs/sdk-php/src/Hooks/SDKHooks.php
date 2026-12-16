@@ -35,6 +35,10 @@ class SDKHooks implements Hooks
      * @var ClientCredentialsHook $clientCredentialsHook
      */
     private ClientCredentialsHook $clientCredentialsHook;
+    /**
+     * @var array{sdkInit: int, beforeRequest: int, afterSuccess: int, afterError: int} $constructorHookCounts
+     */
+    private array $constructorHookCounts = ['sdkInit' => 0, 'beforeRequest' => 0, 'afterSuccess' => 0, 'afterError' => 0];
 
     public function __construct()
     {
@@ -43,6 +47,23 @@ class SDKHooks implements Hooks
         $this->beforeRequestHooks[] = $this->clientCredentialsHook;
         $this->afterErrorHooks[] = $this->clientCredentialsHook;
         HookRegistration::initHooks($this);
+        $this->constructorHookCounts = [
+            'sdkInit' => count($this->sdkInitHooks),
+            'beforeRequest' => count($this->beforeRequestHooks),
+            'afterSuccess' => count($this->afterSuccessHooks),
+            'afterError' => count($this->afterErrorHooks),
+        ];
+    }
+
+    /**
+     * @internal
+     */
+    public function registerHooksAddedAfterConstruction(SDKHooks $source): void
+    {
+        array_push($this->sdkInitHooks, ...array_slice($source->sdkInitHooks, $source->constructorHookCounts['sdkInit']));
+        array_push($this->beforeRequestHooks, ...array_slice($source->beforeRequestHooks, $source->constructorHookCounts['beforeRequest']));
+        array_push($this->afterSuccessHooks, ...array_slice($source->afterSuccessHooks, $source->constructorHookCounts['afterSuccess']));
+        array_push($this->afterErrorHooks, ...array_slice($source->afterErrorHooks, $source->constructorHookCounts['afterError']));
     }
 
     public function registerSDKInitHook(SDKInitHook $hook): void

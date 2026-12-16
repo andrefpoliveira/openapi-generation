@@ -6,6 +6,8 @@ use Speakeasy\Client\Credentials\Tests\CommonHelpers;
 use Speakeasy\Client\Credentials\Models\Components\Security;
 use Speakeasy\Client\Credentials\Hooks\ClientCredentialsOAuth2Scope;
 use Speakeasy\Client\Credentials\SDK;
+use Speakeasy\Client\Credentials\SDKBuilder;
+use Speakeasy\Client\Credentials\SDKConfiguration;
 use Speakeasy\Client\Credentials\Utils\Utils;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -168,6 +170,49 @@ final class ClientCredentialsHookTest extends TestCase
             }
         );
         $this->assertCount(2, $tokenRequests);
+    }
+
+    public function testClientCredentialsSessionSurvivesLaterBuild(): void
+    {
+        $this->assertSessionSurvivesSecondBuild(fn (SDKBuilder $builder) => $builder);
+    }
+
+    public function testClientCredentialsSessionSurvivesBuildFromEarlierClone(): void
+    {
+        $this->assertSessionSurvivesSecondBuild(fn (SDKBuilder $builder) => clone $builder);
+    }
+
+    public function testClientCredentialsSessionsStaySeparateWithPassedConfiguration(): void
+    {
+        $this->assertSessionSurvivesSecondBuild(fn (SDKBuilder $builder) => $builder, new SDKBuilder(new SDKConfiguration()));
+    }
+
+    private function assertSessionSurvivesSecondBuild(\Closure $secondBuilderOf, ?SDKBuilder $builder = null): void
+    {
+        $firstLog = [];
+        $secondLog = [];
+        $tokenRequests = fn (array $log) => count(array_filter($log, fn ($entry) => str_contains($entry->requestUri, '/clientcredentials/token')));
+        $builder = ($builder ?? SDK::builder())
+            ->setServerUrl(CommonHelpers::getApiTestServiceUrl())
+            ->setClient(createRequestRecorderClient($firstLog))
+            ->setSecurity(new Security(
+                clientID: 'speakeasy-sdks',
+                clientSecret: 'supersecret-'.CommonHelpers::randSequence(10)
+            ));
+        $secondBuilder = $secondBuilderOf($builder);
+
+        $first = $builder->build();
+        $first->hooks->authenticatedRequest(null);
+        $this->assertSame(1, $tokenRequests($firstLog));
+
+        $second = $secondBuilder->setClient(createRequestRecorderClient($secondLog))->build();
+        $first->hooks->authenticatedRequest(null);
+        $this->assertSame(1, $tokenRequests($firstLog));
+        $this->assertSame([], $secondLog);
+
+        $second->hooks->authenticatedRequest(null);
+        $this->assertSame(1, $tokenRequests($secondLog));
+        $this->assertSame(1, $tokenRequests($firstLog));
     }
 
     public function testClientCredentialsHookNoScopes(): void

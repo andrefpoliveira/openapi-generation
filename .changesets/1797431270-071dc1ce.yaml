@@ -1,0 +1,10 @@
+id: 1797431270-071dc1ce
+features:
+    - core
+targets:
+    - php
+type: fix
+bump: patch
+description: isolate configuration and hooks for each SDK instance so subsequent builder changes no longer affect previously built SDKs. Hooks registered manually on the builder's configuration are still applied to every SDK it builds.
+author: 2ynn
+date: "2026-12-16"
