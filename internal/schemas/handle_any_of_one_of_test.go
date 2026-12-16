@@ -3221,7 +3221,7 @@ Nullable:
     - type: "null"
   x-speakeasy-param-sensitive: true`
 
-	assert.False(t, handleTestComponent(t, schemas, "MultiType").Type.ShouldMaskInString())
-	assert.False(t, handleTestComponent(t, schemas, "Flattened").Type.ShouldMaskInString())
+	assert.False(t, handleTestComponent(t, schemas, "MultiType").Type.ShouldMaskInString(), "known limitation: the marker on a multi-type schema is dropped")
+	assert.False(t, handleTestComponent(t, schemas, "Flattened").Type.ShouldMaskInString(), "known limitation: the markers on a flattened union and on its later members are dropped")
 	assert.True(t, handleTestComponent(t, schemas, "Nullable").Type.ShouldMaskInString())
 }

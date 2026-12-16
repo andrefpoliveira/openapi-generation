@@ -28,7 +28,9 @@ class BaseModel(PydanticBaseModel):
 
     def __repr_args__(self) -> Iterator[Tuple[Optional[str], Any]]:
 {{- if $sensitive.extra}}
-        extra = self.__pydantic_extra__ if self._sensitive_extra else None
+        extra = (
+            getattr(self, "__pydantic_extra__", None) if self._sensitive_extra else None
+        )
 {{- end}}
         for key, value in super().__repr_args__():
             masked = key in self._sensitive_fields{{if $sensitive.extra}} or (

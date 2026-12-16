@@ -10,7 +10,9 @@ import java.util.Collections;
 
 import org.junit.jupiter.api.Test;
 import org.openapis.openapi.models.errors.SensitiveBodyError;
+import org.openapis.openapi.models.errors.SensitiveDetailsError;
 import org.openapis.openapi.models.operations.SensitiveModelFieldsRequest;
+import org.openapis.openapi.models.shared.Details;
 import org.openapis.openapi.models.shared.SensitiveBodyPayload;
 import org.openapis.openapi.models.shared.SensitiveBodyPlainLabel;
 import org.openapis.openapi.models.shared.SensitiveModel;
@@ -27,7 +29,8 @@ public class SensitiveAdditionalTest {
         String json = "{\"from\":\"private-source\",\"backupCode\":\"private-backup\","
                 + "\"category\":\"silver\",\"nullableCode\":\"private-required\","
                 + "\"optionalCode\":\"private-optional\",\"privateChoice\":\"private-choice\","
-                + "\"privateNotes\":{\"note\":\"private-note\"}}";
+                + "\"privateNotes\":{\"note\":\"private-note\"},"
+                + "\"details\":{\"publicLabel\":\"public-label\",\"token\":\"private-extra\"}}";
         SensitiveModel model = mapper.readValue(json, SensitiveModel.class);
         String text = model.toString();
         for (String field : Arrays.asList("from", "backupCode", "category", "nullableCode",
@@ -37,6 +40,8 @@ public class SensitiveAdditionalTest {
         assertFalse(text.contains("private-"));
         assertFalse(text.contains("silver"));
         assertTrue(model.privateChoice().get().toString().contains("value=[REDACTED]"));
+        assertTrue(text.contains("additionalProperties=[REDACTED]"));
+        assertTrue(text.contains("publicLabel=public-label"));
         assertEquals("private-source", model.from().get());
         String encoded = mapper.writeValueAsString(model);
         assertEquals(mapper.readTree(json), mapper.readTree(encoded));
@@ -54,6 +59,8 @@ public class SensitiveAdditionalTest {
         assertTrue(model.toString().contains("nullableCode=" + model.nullableCode()));
         assertTrue(model.toString().contains("optionalCode=" + model.optionalCode()));
         assertFalse(model.withOptionalCode(null).toString().contains("[REDACTED]"));
+        assertFalse(new Details().toString().contains("[REDACTED]"));
+        assertFalse(new Details().withAdditionalProperties(null).toString().contains("[REDACTED]"));
     }
 
     @Test
@@ -61,6 +68,9 @@ public class SensitiveAdditionalTest {
         String json = "{\"name\":\"public-name\",\"token\":\"private-token\","
                 + "\"password\":\"private-password\",\"tokens\":[\"private-item\"],"
                 + "\"nested\":{\"label\":\"public-label\",\"secret\":\"private-nested\"},"
+                + "\"items\":[{\"label\":\"public-item\",\"secret\":\"private-item-secret\"}],"
+                + "\"credential\":{\"kind\":\"api_key\",\"key\":\"private-key\"},"
+                + "\"secretOrText\":\"public-text\","
                 + "\"labels\":{\"visible\":\"public-visible\",\"extra\":\"private-extra\"},"
                 + "\"whole\":{\"value\":\"private-whole\"},"
                 + "\"unrelated\":{\"secret\":\"public-unrelated\"},"
@@ -73,10 +83,11 @@ public class SensitiveAdditionalTest {
             assertTrue(choice.toString().contains("value=[REDACTED]"));
             String text = model.withTokensOrLabel(choice).toString();
             assertFalse(text.contains("private-"));
-            for (String field : Arrays.asList("password", "token", "tokens", "tokensOrLabel", "whole", "additionalProperties")) {
+            for (String field : Arrays.asList("password", "token", "tokens", "tokensOrLabel", "whole", "additionalProperties", "key")) {
                 assertTrue(text.contains(field + "=[REDACTED]"));
             }
-            for (String visible : Arrays.asList("public-name", "public-label", "public-visible", "public-unrelated", "public-leaf")) {
+            for (String visible : Arrays.asList("public-name", "public-label", "public-visible", "public-unrelated", "public-leaf",
+                    "public-item", "public-text", "kind=api_key")) {
                 assertTrue(text.contains(visible));
             }
         }
@@ -92,5 +103,10 @@ public class SensitiveAdditionalTest {
         assertTrue(data.contains("secret=[REDACTED]"));
         assertTrue(data.contains("public-description"));
         assertFalse(data.contains("private-detail"));
+        String details = new SensitiveDetailsError.Data().withMessage("public-message")
+                .withAdditionalProperty("token", "private-token").toString();
+        assertTrue(details.contains("additionalProperties=[REDACTED]"));
+        assertTrue(details.contains("public-message"));
+        assertFalse(details.contains("private-token"));
     }
 }

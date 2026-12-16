@@ -5,6 +5,7 @@ import pytest
 from openapi.models.errors.sensitivebodyerror import SensitiveBodyErrorData
 from openapi.models.errors.sensitivedetailserror import SensitiveDetailsErrorData
 from openapi.models.operations.sensitivemodelfields import SensitiveModelFieldsRequest
+from openapi.models.shared.objwithstringadditionalproperties import ObjWithStringAdditionalProperties
 from openapi.models.shared.sensitivebodypayload import SensitiveBodyPayload
 from openapi.models.shared.sensitivemodel import SensitiveModel
 
@@ -38,6 +39,12 @@ def test_sensitive_model_fields(render):
     assert "[REDACTED]" not in render(missing)
     assert "nullable_code=None" in render(missing)
     assert "optional_code=None" in render(SensitiveModel(nullable_code=None, optional_code=None))
+
+    for choice in (0, ""):
+        falsy = SensitiveModel.model_validate({"nullableCode": "", "privateChoice": choice})
+        assert "nullable_code='[REDACTED]'" in render(falsy)
+        assert "private_choice='[REDACTED]'" in render(falsy)
+        assert falsy.model_dump(by_alias=True) == {"nullableCode": "", "privateChoice": choice}
 
 
 @pytest.mark.parametrize("render", [repr, str])
@@ -92,3 +99,7 @@ def test_sensitive_additional_properties(render):
     data = SensitiveDetailsErrorData(additional_properties={"code": "private-error"})
     assert "additional_properties='[REDACTED]'" in render(data)
     assert "private-error" not in render(data)
+
+    plain = ObjWithStringAdditionalProperties.model_validate({"normalField": "public-field", "extra": "public-extra"})
+    assert "extra='public-extra'" in render(plain)
+    assert "[REDACTED]" not in render(plain)

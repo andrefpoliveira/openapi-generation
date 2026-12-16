@@ -177,7 +177,7 @@
   description: "Mark properties as read-only in Terraform, preventing modifications by the user"
 "x-speakeasy-param-sensitive":
   name: "Speakeasy Extension: Parameter Sensitive"
-  description: "Mark a schema as sensitive to hide its value in Terraform output, Go body redaction, and Python and Java model string representations"
+  description: "Mark a schema as sensitive: its value is hidden from Terraform console output, masked by Go and Terraform body redaction, and masked in Python and Java model string representations"
 "x-speakeasy-param-suppress-computed-diff":
   name: "Speakeasy Extension: Parameter Suppress Computed Diff"
   description: "Mark that the property will never change value after create. Use to reduce known after apply (unknown value) output in managed resource update plans"

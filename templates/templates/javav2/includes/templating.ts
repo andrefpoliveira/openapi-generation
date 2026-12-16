@@ -1516,8 +1516,11 @@ function templateToStringExpression(
   const args = fields
     .map((field) => {
       const name = sanitizeFieldName(field.Name);
+      const unset = field.IsAdditionalProperties
+        ? `${name} == null || ${name}.isEmpty()`
+        : `${javaImportUtils()}.resolveOptionals(${name}) == null`;
       const value = type.ShouldMaskField(field)
-        ? `${javaImportUtils()}.resolveOptionals(${name}) == null ? ${name} : "[REDACTED]"`
+        ? `${unset} ? ${name} : "[REDACTED]"`
         : name;
       return `,\n                "${name}", ${value}`;
     })

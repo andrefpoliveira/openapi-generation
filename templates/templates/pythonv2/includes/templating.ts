@@ -1856,7 +1856,8 @@ function sensitiveModelFields(type: TypeDef): FieldDef[] {
 
 function hasSensitiveExtras(type: TypeDef, fields: FieldDef[]): boolean {
   return (
-    fields.some((field) => field.IsAdditionalProperties) ||
+    (type.Type.toString() !== "error" &&
+      fields.some((field) => field.IsAdditionalProperties)) ||
     (context.Global.Config.PreserveUnknownFields && type.ShouldMaskInString())
   );
 }
@@ -1889,7 +1890,10 @@ function templateSensitiveFields(type: TypeDef): string {
 
   addImport("typing", "ClassVar");
   const names = fields
-    .filter((field) => !field.IsAdditionalProperties || type.Type == "error")
+    .filter(
+      (field) =>
+        !field.IsAdditionalProperties || type.Type.toString() === "error",
+    )
     .map((field) => JSON.stringify(sanitizeFieldName(field.Name)))
     .sort();
   let result = "";

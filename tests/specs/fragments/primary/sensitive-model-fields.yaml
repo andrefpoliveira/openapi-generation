@@ -14,8 +14,11 @@ paths:
       x-speakeasy-group: sensitiveBodies
       x-speakeasy-exclude-test-sdk: [cli, csharp, go, mcp-typescript, php, postman, ruby, rust, terraform, typescriptv2, unity]
       description: >-
-        Exercises sensitive parameter schemas, references to a shared sensitive
-        scalar, nullable properties, and markers on entire maps and unions.
+        Exercises masking of sensitive values in model string representations:
+        sensitive parameter schemas, references to a shared sensitive scalar,
+        a property named after a reserved word, nullable properties, a
+        sensitive enum, markers on entire maps and unions, and sensitive
+        additional properties beside a declared property.
       parameters:
         - in: query
           name: ticketCode

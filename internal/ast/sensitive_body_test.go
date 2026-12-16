@@ -259,6 +259,11 @@ func TestShouldMaskInString(t *testing.T) {
 		container.ItemType = class("Nested", field("hidden", sensitiveString()))
 		assert.False(t, container.ShouldMaskInString(), kind)
 	}
+	assert.False(t, (&TypeDef{Type: DataTypeArray}).ShouldMaskInString())
+	assert.True(t, (&TypeDef{Type: DataTypeMap, ItemType: &TypeDef{Type: DataTypeArray, ItemType: sensitiveString()}}).ShouldMaskInString())
+	assert.True(t, (&TypeDef{Type: DataTypeUnion, AssociatedTypes: TypeDefs{sensitiveString(), plainString()}}).ShouldMaskInString())
+	assert.True(t, (&TypeDef{Type: DataTypeUnion, AssociatedTypes: TypeDefs{plainString(), {Type: DataTypeArray, ItemType: sensitiveString()}}}).ShouldMaskInString())
+	assert.False(t, (&TypeDef{Type: DataTypeString, Format: "uuid"}).ShouldMaskInString())
 
 	union := &TypeDef{Type: DataTypeUnion}
 	union.AssociatedTypes = TypeDefs{plainString(), {Type: DataTypeArray, ItemType: union}}
@@ -285,6 +290,7 @@ func TestShouldMaskField(t *testing.T) {
 		assert.True(t, model.ShouldMaskField(hidden))
 		assert.False(t, model.ShouldMaskField(visible))
 		assert.False(t, model.ShouldMaskField(constant))
+		assert.False(t, model.ShouldMaskField(&FieldDef{Name: "untyped"}))
 
 		model.Extensions = sensitiveString().Extensions
 		assert.True(t, model.ShouldMaskInString())
