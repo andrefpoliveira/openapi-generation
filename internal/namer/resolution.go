@@ -136,7 +136,7 @@ func (r *Resolver) resolveBucket(ctx context.Context, bucket *sequencedmap.Map[s
 
 	var reserved *nameReservations
 	if r.subsystem.Config.Generation.NameResolutionAtLeastQualified() {
-		reserved = &nameReservations{bucket: bucket}
+		reserved = &nameReservations{bucket: bucket, enumNamer: r.enumNamer}
 	}
 
 	for b, types := range bucket.All() {
@@ -226,38 +226,63 @@ func (r *Resolver) resolveBucket(ctx context.Context, bucket *sequencedmap.Map[s
 	r.resolveBucket(ctx, bucket, resolveEnums)
 }
 
-// nameReservations indexes the normalized names of one output location, built
-// on first use from the current type names and the Go enum value names the
-// bucket was keyed by. Renames made after that are seen only through reserve.
+// Enum constants occupy the same namespace as types even before the second
+// pass adds them to the conflict buckets. Renames made after the index is
+// built are seen only through reserve.
 type nameReservations struct {
-	bucket  *sequencedmap.Map[string, ast.TypeDefs]
-	holders map[string][]*ast.TypeDef
+	bucket    *sequencedmap.Map[string, ast.TypeDefs]
+	enumNamer enumNamer
+	holders   map[string][]*ast.TypeDef
+	constants map[*ast.TypeDef][]string
 }
 
-func (n *nameReservations) taken(name string, self *ast.TypeDef) bool {
+func (n *nameReservations) taken(candidate string, self *ast.TypeDef) bool {
 	if n.holders == nil {
 		n.holders = map[string][]*ast.TypeDef{}
-		for key, types := range n.bucket.All() {
+		n.constants = map[*ast.TypeDef][]string{}
+		for types := range n.bucket.Values() {
 			for _, t := range types {
-				n.reserve(key, t)
-				if normalized := normalizeClassName(t.Name); normalized != key {
-					n.reserve(normalized, t)
+				// An enum appears under its type name and each constant on pass two.
+				if _, seen := n.constants[t]; !seen {
+					n.reserve(t)
 				}
 			}
 		}
 	}
 
+	if n.heldByOther(normalizeClassName(candidate), self) {
+		return true
+	}
+	if n.enumNamer != nil && self.Type == ast.DataTypeEnum {
+		enum := *self
+		enum.Name = candidate
+		enum.CachedEnumNames = nil
+		for _, name := range n.enumNamer.EnumNames(&enum) {
+			if n.heldByOther(name, self) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (n *nameReservations) heldByOther(name string, self *ast.TypeDef) bool {
 	for _, t := range n.holders[name] {
-		if t != self && (normalizeClassName(t.Name) == name || slices.Contains(t.CachedEnumNames, name)) {
+		if t != self && (normalizeClassName(t.Name) == name || slices.Contains(n.constants[t], name)) {
 			return true
 		}
 	}
 	return false
 }
 
-func (n *nameReservations) reserve(name string, t *ast.TypeDef) {
-	if n.holders != nil {
-		n.holders[name] = append(n.holders[name], t)
+func (n *nameReservations) reserve(t *ast.TypeDef) {
+	name := normalizeClassName(t.Name)
+	n.holders[name] = append(n.holders[name], t)
+	if n.enumNamer != nil && t.Type == ast.DataTypeEnum {
+		n.constants[t] = n.enumNamer.EnumNames(t)
+		for _, constant := range n.constants[t] {
+			n.holders[constant] = append(n.holders[constant], t)
+		}
 	}
 }
 

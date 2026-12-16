@@ -131,7 +131,7 @@ func (r *Resolver) RenameTypesWithDuplicateNames(ctx context.Context, typeDefs a
 	if reserved != nil && reserved.holders != nil {
 		for i, t := range typeDefs {
 			if t.Name != originalNames[i] {
-				reserved.reserve(normalizeClassName(t.Name), t)
+				reserved.reserve(t)
 			}
 		}
 	}
@@ -339,13 +339,13 @@ func (r *Resolver) incrementDuplicateNames(ctx context.Context, typeDefs ast.Typ
 				if prefix != "" {
 					prefix += "_"
 				}
-				for reserved.taken(normalizeClassName(prefix+strconv.Itoa(increment)), t) {
+				for reserved.taken(prefix+strconv.Itoa(increment), t) {
 					increment++
 				}
 				labels.selectDuplicateLabel(strconv.Itoa(increment), labelSource("duplicate_count"))
 				increment++
 				r.renameTypeDef(ctx, t, "incremented")
-				reserved.reserve(normalizeClassName(t.Name), t)
+				reserved.reserve(t)
 				continue
 			}
 
