@@ -1,0 +1,10 @@
+id: 1797350522-cc0c8f1d
+features:
+    - retries
+targets:
+    - php
+type: fix
+bump: patch
+description: measure retry elapsed time with a monotonic clock so maxElapsedTime holds across midnight UTC and at millisecond resolution
+author: 2ynn
+date: "2026-12-15"

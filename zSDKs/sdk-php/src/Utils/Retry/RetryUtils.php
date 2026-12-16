@@ -8,8 +8,6 @@ declare(strict_types=1);
 
 namespace OpenAPI\OpenAPI\Utils\Retry;
 
-use Brick\DateTime\LocalDateTime;
-use Brick\DateTime\TimeZone;
 use Psr\Http\Message\ResponseInterface;
 
 class RetryUtils
@@ -26,7 +24,7 @@ class RetryUtils
     public static function retryWrapper(callable $fn, RetryConfig $config, array $statusCodesToRetry): ResponseInterface
     {
         $retryCount = 0;
-        $start = LocalDateTime::now(TimeZone::utc());
+        $start = hrtime(true);
         while (true) {
             try {
                 $httpResponse = $fn();
@@ -42,7 +40,7 @@ class RetryUtils
                 if ($config instanceof RetryConfigNone) {
                     throw $e;
                 } elseif ($config instanceof RetryConfigBackoff) {
-                    $elapsed = 1000 * (LocalDateTime::now(TimeZone::utc())->getTime()->toSecondOfDay() - $start->getTime()->toSecondOfDay());
+                    $elapsed = floor((hrtime(true) - $start) / 1_000_000);
                     if ($elapsed > $config->maxElapsedTime) {
                         if ($e instanceof TemporaryError) {
                             return $e->response;

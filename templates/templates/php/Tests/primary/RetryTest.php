@@ -20,6 +20,8 @@ use GuzzleHttp\Psr7\Response;
 
 final class RetryTest extends TestCase
 {
+    public static int|float|null $hrtime = null;
+
     function testRetriesSucceeds()
     {
         CommonHelpers::recordTest('retries-succeeds');
@@ -138,6 +140,40 @@ final class RetryTest extends TestCase
         } catch (Retry\PermanentError $e) {
             $this->assertSame($permanentError, $e);
         }
+    }
+
+    function testMaxElapsedTimeStopsAtMillisecondCutoff()
+    {
+        $this->assertMaxElapsedTimeCutoff(1_000_000_000_000, [400_000_000, 800_000_000, 1_000_000_000, 1_000_999_999, 1_001_000_000]);
+    }
+
+    function testMaxElapsedTimeAcceptsFloatClockReadings()
+    {
+        $this->assertMaxElapsedTimeCutoff(1.0e12, [4.0e8, 8.0e8, 1.0e9, 1_000_999_999.0, 1.001e9]);
+    }
+
+    /**
+     * @param  array<int|float>  $offsets  nanoseconds after $start reported by the clock after each attempt
+     */
+    private function assertMaxElapsedTimeCutoff(int|float $start, array $offsets): void
+    {
+        $attempts = 0;
+        self::$hrtime = $start;
+        try {
+            $response = Retry\RetryUtils::retryWrapper(function () use ($start, $offsets, &$attempts) {
+                if ($attempts === count($offsets)) {
+                    throw new \Error('Retried past the maxElapsedTime cutoff');
+                }
+                self::$hrtime = $start + $offsets[$attempts++];
+
+                return new Response(503);
+            }, new Retry\RetryConfigBackoff(0, 0, 1.1, 1000, false), ['5xx']);
+        } finally {
+            self::$hrtime = null;
+        }
+
+        $this->assertSame(503, $response->getStatusCode());
+        $this->assertSame(count($offsets), $attempts);
     }
 
     function testPerCallBackoffOverridesSdkNone()
@@ -305,4 +341,18 @@ final class RetryTest extends TestCase
         }
     }
 
+}
+
+namespace OpenAPI\OpenAPI\Utils\Retry;
+
+use OpenAPI\OpenAPI\Tests\RetryTest;
+
+// Shadows hrtime() for the unqualified calls in RetryUtils; must be declared before RetryUtils first runs in the process.
+function hrtime(bool $as_number = false): array|int|float|false
+{
+    if (! $as_number || RetryTest::$hrtime === null) {
+        return \hrtime($as_number);
+    }
+
+    return RetryTest::$hrtime;
 }
