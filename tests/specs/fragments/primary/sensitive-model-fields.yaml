@@ -1,0 +1,93 @@
+openapi: 3.1.0
+security:
+  - apiKeyAuth: []
+  - oauth2: []
+  - clientCredentials: [read, write]
+  - customSchemeAppId: []
+  - basicHttp: []
+  - accessToken: []
+  - {}
+paths:
+  /anything/sensitiveModelFields:
+    get:
+      operationId: sensitiveModelFields
+      x-speakeasy-group: sensitiveBodies
+      x-speakeasy-exclude-test-sdk: [cli, csharp, go, mcp-typescript, php, postman, ruby, rust, terraform, typescriptv2, unity]
+      description: >-
+        Exercises sensitive parameter schemas, references to a shared sensitive
+        scalar, nullable properties, and markers on entire maps and unions.
+      parameters:
+        - in: query
+          name: ticketCode
+          required: true
+          schema:
+            type: string
+            x-speakeasy-param-sensitive: true
+        - in: query
+          name: page
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Fields with different sensitivity and nullability.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SensitiveModel"
+        "400":
+          description: An error with sensitive additional properties.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SensitiveDetailsError"
+components:
+  schemas:
+    SensitiveDetailsError:
+      type: object
+      properties:
+        message:
+          type: string
+      additionalProperties:
+        type: string
+        x-speakeasy-param-sensitive: true
+    SensitiveCode:
+      type: string
+      x-speakeasy-param-sensitive: true
+    SensitiveModel:
+      type: object
+      required: [nullableCode]
+      properties:
+        from:
+          $ref: "#/components/schemas/SensitiveCode"
+        backupCode:
+          $ref: "#/components/schemas/SensitiveCode"
+        nullableCode:
+          type: [string, "null"]
+          x-speakeasy-param-sensitive: true
+        optionalCode:
+          anyOf:
+            - type: string
+            - type: "null"
+          x-speakeasy-param-sensitive: true
+        category:
+          type: string
+          enum: [bronze, silver]
+          x-speakeasy-param-sensitive: true
+        privateNotes:
+          type: object
+          additionalProperties:
+            type: string
+          x-speakeasy-param-sensitive: true
+        privateChoice:
+          oneOf:
+            - type: string
+            - type: integer
+          x-speakeasy-param-sensitive: true
+        details:
+          type: object
+          properties:
+            publicLabel:
+              type: string
+          additionalProperties:
+            type: string
+            x-speakeasy-param-sensitive: true

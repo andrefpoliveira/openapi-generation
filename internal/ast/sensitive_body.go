@@ -107,6 +107,37 @@ func isSensitiveBodyType(t *TypeDef) bool {
 	return marker == true || marker == "true"
 }
 
+func (t *TypeDef) ShouldMaskField(field *FieldDef) bool {
+	return field.Const == nil && (isSensitiveBodyType(t) || field.Type.ShouldMaskInString())
+}
+
+// ShouldMaskInString stops at unmarked models, which render their own fields.
+func (t *TypeDef) ShouldMaskInString() bool {
+	seen := map[*TypeDef]bool{}
+	var visit func(*TypeDef) bool
+	visit = func(typ *TypeDef) bool {
+		if typ == nil || seen[typ] {
+			return false
+		}
+		if isSensitiveBodyType(typ) {
+			return true
+		}
+		seen[typ] = true
+		switch typ.Type {
+		case DataTypeArray, DataTypeSet, DataTypeMap:
+			return visit(typ.ItemType)
+		case DataTypeUnion:
+			for _, member := range typ.AssociatedTypes {
+				if visit(member) {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	return visit(t)
+}
+
 type sensitiveBodyBuilder struct {
 	nodes []*sensitiveBodyBuildNode
 	roots []int

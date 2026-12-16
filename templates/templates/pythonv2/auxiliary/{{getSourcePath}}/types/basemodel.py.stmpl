@@ -1,9 +1,17 @@
 {{- skipFormat "prevent churn induced when renaming basemodel.py -> basemodel.py.stmpl" }}
+{{- $sensitive := sensitiveModelSettings }}
 from contextvars import ContextVar
 from pydantic import ConfigDict, model_serializer
 from pydantic import BaseModel as PydanticBaseModel
 from pydantic_core import PydanticSerializationUnexpectedValue, core_schema
+{{- if $sensitive.enabled}}
+from typing import (
+    TYPE_CHECKING, Any, Callable, ClassVar, FrozenSet, Iterator, Literal, Optional,
+    Tuple, Type, TypeVar, Union,
+)
+{{- else}}
 from typing import TYPE_CHECKING, Any, Callable, Literal, Optional, Type, TypeVar, Union
+{{- end}}
 from typing_extensions import TypeAliasType, TypeAlias
 
 
@@ -11,6 +19,26 @@ class BaseModel(PydanticBaseModel):
     model_config = ConfigDict(
         populate_by_name=True, arbitrary_types_allowed=True, protected_namespaces=(){{if .Global.Config.PreserveUnknownFields}}, extra="allow"{{end}}
     )
+{{- if $sensitive.enabled}}
+
+    _sensitive_fields: ClassVar[FrozenSet[str]] = frozenset()
+{{- if $sensitive.extra}}
+    _sensitive_extra: ClassVar[bool] = False
+{{- end}}
+
+    def __repr_args__(self) -> Iterator[Tuple[Optional[str], Any]]:
+{{- if $sensitive.extra}}
+        extra = self.__pydantic_extra__ if self._sensitive_extra else None
+{{- end}}
+        for key, value in super().__repr_args__():
+            masked = key in self._sensitive_fields{{if $sensitive.extra}} or (
+                extra is not None and key is not None and extra.get(key) is value
+            ){{end}}
+            if masked and value is not None and not isinstance(value, Unset):
+                yield key, "[REDACTED]"
+            else:
+                yield key, value
+{{- end}}
 {{- if .Global.Config.ModelSerializationMethods}}
 
     def to_dict(

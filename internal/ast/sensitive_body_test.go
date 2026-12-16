@@ -244,3 +244,51 @@ func TestSensitiveBodyGraphPlainUnionVariants(t *testing.T) {
 	node := g.Nodes[sensitive[0]]
 	assert.False(t, node.PlainObject || node.PlainArray || node.PlainString || node.PlainNumber || node.PlainBoolean, "a union whose members all hold sensitive values has no plain member")
 }
+
+func TestShouldMaskInString(t *testing.T) {
+	t.Parallel()
+
+	for _, kind := range []DataType{DataTypeString, DataTypeEnum, DataTypeClass, DataTypeError, DataTypeArray, DataTypeMap, DataTypeSet, DataTypeUnion} {
+		marked := sensitiveString()
+		marked.Type = kind
+		assert.True(t, marked.ShouldMaskInString(), kind)
+	}
+	for _, kind := range []DataType{DataTypeArray, DataTypeMap, DataTypeSet} {
+		container := &TypeDef{Type: kind, ItemType: sensitiveString()}
+		assert.True(t, container.ShouldMaskInString(), kind)
+		container.ItemType = class("Nested", field("hidden", sensitiveString()))
+		assert.False(t, container.ShouldMaskInString(), kind)
+	}
+
+	union := &TypeDef{Type: DataTypeUnion}
+	union.AssociatedTypes = TypeDefs{plainString(), {Type: DataTypeArray, ItemType: union}}
+	assert.False(t, union.ShouldMaskInString())
+	union.AssociatedTypes = append(union.AssociatedTypes, &TypeDef{Type: DataTypeString, Format: "password"})
+	assert.True(t, union.ShouldMaskInString())
+
+	typ := plainString()
+	typ.Extensions = &TypeDefExtensions{All: map[string]any{"x-speakeasy-param-sensitive": "true"}}
+	assert.True(t, typ.ShouldMaskInString())
+	typ.Extensions.All["x-speakeasy-param-sensitive"] = false
+	assert.False(t, typ.ShouldMaskInString())
+}
+
+func TestShouldMaskField(t *testing.T) {
+	t.Parallel()
+
+	for _, kind := range []DataType{DataTypeClass, DataTypeError} {
+		hidden := field("hidden", sensitiveString())
+		visible := field("visible", plainString())
+		constant := &FieldDef{Name: "kind", Const: &AnyValue{}, Type: sensitiveString()}
+		model := &TypeDef{Type: kind, Fields: Fields{hidden, visible, constant}}
+		assert.False(t, model.ShouldMaskInString())
+		assert.True(t, model.ShouldMaskField(hidden))
+		assert.False(t, model.ShouldMaskField(visible))
+		assert.False(t, model.ShouldMaskField(constant))
+
+		model.Extensions = sensitiveString().Extensions
+		assert.True(t, model.ShouldMaskInString())
+		assert.True(t, model.ShouldMaskField(visible))
+		assert.False(t, model.ShouldMaskField(constant))
+	}
+}

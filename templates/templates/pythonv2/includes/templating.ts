@@ -1850,6 +1850,61 @@ function templateFieldList(
     .join(", ");
 }
 
+function sensitiveModelFields(type: TypeDef): FieldDef[] {
+  return type.Fields.filter((field) => type.ShouldMaskField(field));
+}
+
+function hasSensitiveExtras(type: TypeDef, fields: FieldDef[]): boolean {
+  return (
+    fields.some((field) => field.IsAdditionalProperties) ||
+    (context.Global.Config.PreserveUnknownFields && type.ShouldMaskInString())
+  );
+}
+
+function sensitiveModelSettings() {
+  let enabled = false;
+  for (const [, models] of sequencedMapEntries(
+    context.Global.AST.BucketedTypes,
+  )) {
+    for (const [, types] of sequencedMapEntries(models)) {
+      for (const type of types) {
+        const kind = type.Type.toString();
+        if (kind !== "class" && kind !== "error") continue;
+        const fields = sensitiveModelFields(type);
+        if (hasSensitiveExtras(type, fields)) {
+          return { enabled: true, extra: true };
+        }
+        if (fields.length) enabled = true;
+      }
+    }
+  }
+  return { enabled, extra: false };
+}
+registerTemplateFunc("sensitiveModelSettings", sensitiveModelSettings);
+
+function templateSensitiveFields(type: TypeDef): string {
+  const fields = sensitiveModelFields(type);
+  const extra = hasSensitiveExtras(type, fields);
+  if (!fields.length && !extra) return "";
+
+  addImport("typing", "ClassVar");
+  const names = fields
+    .filter((field) => !field.IsAdditionalProperties || type.Type == "error")
+    .map((field) => JSON.stringify(sanitizeFieldName(field.Name)))
+    .sort();
+  let result = "";
+  if (names.length) {
+    addImport("typing", "FrozenSet");
+    const values = names.join(", ");
+    result += `\n    _sensitive_fields: ClassVar[FrozenSet[str]] = frozenset({${values}})`;
+  }
+  if (extra) {
+    result += "\n    _sensitive_extra: ClassVar[bool] = True";
+  }
+  return result;
+}
+registerTemplateFunc("templateSensitiveFields", templateSensitiveFields);
+
 function templateOptionalFieldList(typeDef: TypeDef): string {
   return templateFieldList(typeDef, (f) => f.Optional);
 }

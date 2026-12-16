@@ -3201,3 +3201,27 @@ func withNameResolutionDec2023() *config.Fixes {
 		RequestResponseComponentNamesFeb2024: false,
 	}
 }
+
+func TestSensitiveUnionNormalization(t *testing.T) {
+	t.Parallel()
+
+	const schemas = `MultiType:
+  type: [string, integer]
+  x-speakeasy-param-sensitive: true
+Flattened:
+  oneOf:
+    - type: string
+    - type: string
+      format: uuid
+      x-speakeasy-param-sensitive: true
+  x-speakeasy-param-sensitive: true
+Nullable:
+  anyOf:
+    - type: string
+    - type: "null"
+  x-speakeasy-param-sensitive: true`
+
+	assert.False(t, handleTestComponent(t, schemas, "MultiType").Type.ShouldMaskInString())
+	assert.False(t, handleTestComponent(t, schemas, "Flattened").Type.ShouldMaskInString())
+	assert.True(t, handleTestComponent(t, schemas, "Nullable").Type.ShouldMaskInString())
+}

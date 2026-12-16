@@ -13,6 +13,7 @@
 {{- if eq $type.Type "error"}}
 {{- addImport "types" "BaseModel" true -}}
 class {{$className}}Data(BaseModel):
+    {{- templateSensitiveFields $type}}
     {{- range $fields}}
     {{-   $fieldName := sanitizeFieldName .Name}}
     {{    if and .Const useUpperCaseConsts}}{{upper $fieldName}}{{else}}{{$fieldName}}{{end}}: {{sanitizeFieldTypeAndAnnotations . $usageLocation $local}}{{templateDefaultValue . $usageLocation $local}}

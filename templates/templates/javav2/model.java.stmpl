@@ -115,7 +115,7 @@ public{{if or $isError (eq .Local.Type.OutputLocation "tests")}} static{{end}} c
     
     @{{javaImportOverride}}
     public {{javaImportString}} toString() {
-        return {{ templateToStringExpression $class $fields }};
+        return {{ templateToStringExpression $class $type $fields }};
     }
 
     // #region class-body

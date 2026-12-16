@@ -25,6 +25,7 @@
 {{- templateDeprecated $type.Comments }}
 class {{$className}}(BaseModel):
 {{- $comments}}
+    {{- templateSensitiveFields $type}}
     {{- if and (not $startsWithTest) (not $hasAdditionalProperties) (le (len $fields) 0) (not $pagination) (not $comments)}}
     pass{{end -}}
     {{- if $startsWithTest}}
