@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.973.4] - 2026-12-16
+### :wrench: Chores
+- [`b5e8908`](https://github.com/speakeasy-api/openapi-generation/commit/b5e89087c7ace78ebdbef0992fee15b951eaa624) - use the generator app token in release and docs workflows ([#288](https://github.com/speakeasy-api/openapi-generation/pull/288)) *(commit by [@ThomasRooney](https://github.com/ThomasRooney))*
+
+
 ## [v2.973.3] - 2026-12-14
 ### :bug: Bug Fixes
 - [`2dc2c7a`](https://github.com/speakeasy-api/openapi-generation/commit/2dc2c7a24e0d7ec7536f601b1ebfc76b13d8426a) - **php**: bump laravel/pint dev dependency to 1.32.3 ([#287](https://github.com/speakeasy-api/openapi-generation/pull/287)) *(commit by [@ThomasRooney](https://github.com/ThomasRooney))*
@@ -21386,3 +21391,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [v2.973.1]: https://github.com/speakeasy-api/openapi-generation/compare/v2.973.0...v2.973.1
 [v2.973.2]: https://github.com/speakeasy-api/openapi-generation/compare/v2.973.1...v2.973.2
 [v2.973.3]: https://github.com/speakeasy-api/openapi-generation/compare/v2.973.2...v2.973.3
+[v2.973.4]: https://github.com/speakeasy-api/openapi-generation/compare/v2.973.3...v2.973.4
