@@ -12,6 +12,8 @@ generation:
   auth:
     hoistGlobalSecurity: false
 php:
+  fixFlags:
+    encodePathParams: false
   inferUnionDiscriminators: true
   version: 0.0.1
   imports:

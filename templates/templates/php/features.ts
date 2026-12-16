@@ -145,7 +145,6 @@ function isTestSkipped(test: string): boolean {
     "parameters-const-query-params",
     "parameters-default-query-params",
     "parameters-form-query-params-camel-object",
-    "parameters-path-encoding",
     "parameters-query-encoding",
     "parameters-header-params-nil",
     "pagination-cursor-non-numeric-with-limit",

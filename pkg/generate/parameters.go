@@ -227,7 +227,8 @@ func (g *Generator) handlePathParameters(ctx context.Context, opts handleSpecifi
 		var param *param
 
 		requested := paramAllowsReserved(ctx, prm.Param, g.subsystem.Extensions)
-		supported := g.subsystem.Features.IsFeatureSupported(ctx, features.FeatureAllowReserved)
+		// PHP honours the override on non-content path parameters but not allowReserved on query parameters, so it does not declare the feature.
+		supported := g.subsystem.Features.IsFeatureSupported(ctx, features.FeatureAllowReserved) || (g.target.Template == "php" && p.GetContent().Len() == 0)
 		if requested && !supported {
 			logging.LogWarning(ctx, "allowReserved not supported", errors.NewUnsupportedError(fmt.Sprintf("path parameter %q has `x-speakeasy-param-encoding-override: allowReserved`, which this language does not support; the parameter will use standard percent encoding", p.GetName()), nil))
 		}

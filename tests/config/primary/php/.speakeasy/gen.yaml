@@ -18,6 +18,8 @@ generation:
   sdkHooksConfigAccess: true
 php:
   enableOpenEnums: true
+  fixFlags:
+    encodePathParams: true
   forwardCompatibleEnumsByDefault: true
   inferUnionDiscriminators: false
   version: 0.0.1

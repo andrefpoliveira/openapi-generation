@@ -59,6 +59,38 @@ class PathParameters
     }
 
     /**
+     * @param  array<string,mixed>  $params
+     */
+    public function rejectDotSegments(string $path, array $params): void
+    {
+        foreach (explode('/', substr($path, 0, strcspn($path, '?#'))) as $templateSegment) {
+            $names = [];
+            $expanded = (string) preg_replace_callback('/{([^}]+)}/', function ($matches) use ($params, &$names) {
+                $value = $params[$matches[1]] ?? null;
+                if (! is_string($value)) {
+                    return $matches[0];
+                }
+                $names[] = $matches[1];
+
+                return $value;
+            }, $templateSegment);
+
+            if ($names === []) {
+                continue;
+            }
+
+            foreach (explode('/', $expanded) as $segment) {
+                if (preg_match('/^(?:\.|%2e){1,2}$/i', $segment) === 1) {
+                    $names = array_values(array_unique($names));
+                    throw new \InvalidArgumentException(count($names) === 1
+                        ? sprintf('path parameter "%s" contains a dot segment', $names[0])
+                        : sprintf('path parameters "%s" contain a dot segment', implode('", "', $names)));
+                }
+            }
+        }
+    }
+
+    /**
      * @param  ParamsMetadata  $metadata
      * @param  mixed  $value
      * @return array<string,string>
@@ -72,7 +104,7 @@ class PathParameters
                 $vals = [];
 
                 if ($value instanceof \Brick\Math\BigDecimal || $value instanceof \Brick\Math\BigInteger || $value instanceof \Brick\DateTime\LocalDate || $value instanceof \DateTime || $value instanceof \UnitEnum) {
-                    $pathParams[$metadata->name] = valToString($value, $metadata->encodingArray());
+                    $pathParams[$metadata->name] = $this->encode(valToString($value, $metadata->encodingArray()), $metadata->allowReserved);
                     break;
                 }
                 foreach ($value as $field => $fieldValue) { /** @phpstan-ignore-line */
@@ -86,9 +118,9 @@ class PathParameters
                     }
 
                     if ($metadata->explode) {
-                        $vals[] = sprintf('%s=%s', $fieldMetadata->name, valToString($fieldValue, $fieldMetadata->encodingArray()));
+                        $vals[] = sprintf('%s=%s', $this->encode($fieldMetadata->name, false), $this->encode(valToString($fieldValue, $fieldMetadata->encodingArray()), $metadata->allowReserved));
                     } else {
-                        $vals[] = sprintf('%s,%s', $fieldMetadata->name, valToString($fieldValue, $fieldMetadata->encodingArray()));
+                        $vals[] = sprintf('%s,%s', $this->encode($fieldMetadata->name, false), $this->encode(valToString($fieldValue, $fieldMetadata->encodingArray()), $metadata->allowReserved));
                     }
                 }
 
@@ -99,14 +131,14 @@ class PathParameters
 
                 if (array_is_list($value)) {
                     foreach ($value as $val) {
-                        $vals[] = valToString($val, []);
+                        $vals[] = $this->encode(valToString($val, []), $metadata->allowReserved);
                     }
                 } else {
                     foreach ($value as $key => $val) {
                         if ($metadata->explode) {
-                            $vals[] = sprintf('%s=%s', $key, valToString($val, []));
+                            $vals[] = sprintf('%s=%s', $this->encode((string) $key, false), $this->encode(valToString($val, []), $metadata->allowReserved));
                         } else {
-                            $vals[] = sprintf('%s,%s', $key, valToString($val, []));
+                            $vals[] = sprintf('%s,%s', $this->encode((string) $key, false), $this->encode(valToString($val, []), $metadata->allowReserved));
                         }
                     }
                 }
@@ -114,7 +146,7 @@ class PathParameters
                 $pathParams[$metadata->name] = implode(',', $vals);
                 break;
             default:
-                $pathParams[$metadata->name] = valToString($value, []);
+                $pathParams[$metadata->name] = $this->encode(valToString($value, []), $metadata->allowReserved);
                 break;
         }
 
@@ -148,12 +180,25 @@ class PathParameters
         switch ($metadata->serialization) {
             case 'json':
                 $serializer = JSON::createSerializer();
-                $params[$metadata->name] = urlencode($serializer->serialize($value, 'json'));
+                $params[$metadata->name] = rawurlencode($serializer->serialize($value, 'json'));
                 break;
             default:
                 throw new \Exception('Unsupported serialization: '.$metadata->serialization);
         }
 
         return $params;
+    }
+
+    private function encode(string $value, bool $allowReserved): string
+    {
+        $encoded = rawurlencode($value);
+        if (! $allowReserved) {
+            return $encoded;
+        }
+
+        return strtr($encoded, [
+            '%3A' => ':', '%2F' => '/', '%5B' => '[', '%5D' => ']', '%40' => '@', '%21' => '!', '%24' => '$', '%26' => '&',
+            '%27' => "'", '%28' => '(', '%29' => ')', '%2A' => '*', '%2B' => '+', '%2C' => ',', '%3B' => ';', '%3D' => '=',
+        ]);
     }
 }

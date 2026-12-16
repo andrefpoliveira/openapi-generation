@@ -10,6 +10,7 @@ import (
 	"github.com/speakeasy-api/openapi-generation/v2/internal/resolution"
 	"github.com/speakeasy-api/openapi-generation/v2/internal/schemas"
 	"github.com/speakeasy-api/openapi-generation/v2/internal/testutils"
+	"github.com/speakeasy-api/openapi-generation/v2/internal/types"
 	"github.com/speakeasy-api/openapi-generation/v2/pkg/logging"
 	"github.com/speakeasy-api/openapi/openapi"
 	"github.com/stretchr/testify/require"
@@ -246,10 +247,35 @@ paths:
         '200':
           description: Success`
 
+	const pathContentEncodingOverrideYAML = `openapi: 3.0.0
+info:
+  title: Test API
+  version: 1.0.0
+paths:
+  /test/{id}:
+    get:
+      operationId: test
+      parameters:
+        - name: id
+          in: path
+          required: true
+          x-speakeasy-param-encoding-override: allowReserved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  key:
+                    type: string
+      responses:
+        '200':
+          description: Success`
+
 	tests := []struct {
 		name            string
 		path            string
 		openAPIYAML     string
+		template        string
 		allowReserved   bool
 		expectedWarning string
 		validate        func(t *testing.T, result *ast.RequestParams)
@@ -374,6 +400,85 @@ paths:
 				require.False(t, paramAnn.AllowReserved)
 			},
 		},
+		{
+			name:        "PathParameterEncodingOverridePhp",
+			path:        "/test/{id}",
+			openAPIYAML: pathEncodingOverrideYAML,
+			template:    "php",
+			validate: func(t *testing.T, result *ast.RequestParams) {
+				t.Helper()
+				require.Len(t, result.PathParams, 1)
+				ann := result.PathParams[0].Field.Annotations.Get("param")
+				require.NotNil(t, ann)
+				paramAnn, ok := ann.(*ast.ParamAnnotation)
+				require.True(t, ok)
+				require.True(t, paramAnn.AllowReserved)
+			},
+		},
+		{
+			name:            "PathParameterEncodingOverrideUnsupportedOtherTemplate",
+			path:            "/test/{id}",
+			openAPIYAML:     pathEncodingOverrideYAML,
+			template:        "ruby",
+			expectedWarning: "path parameter \"id\" has `x-speakeasy-param-encoding-override: allowReserved`, which this language does not support; the parameter will use standard percent encoding",
+			validate: func(t *testing.T, result *ast.RequestParams) {
+				t.Helper()
+				require.Len(t, result.PathParams, 1)
+				ann := result.PathParams[0].Field.Annotations.Get("param")
+				require.NotNil(t, ann)
+				paramAnn, ok := ann.(*ast.ParamAnnotation)
+				require.True(t, ok)
+				require.False(t, paramAnn.AllowReserved)
+			},
+		},
+		{
+			name:            "PathContentParameterEncodingOverridePhp",
+			path:            "/test/{id}",
+			openAPIYAML:     pathContentEncodingOverrideYAML,
+			template:        "php",
+			expectedWarning: "path parameter \"id\" has `x-speakeasy-param-encoding-override: allowReserved`, which this language does not support; the parameter will use standard percent encoding",
+			validate: func(t *testing.T, result *ast.RequestParams) {
+				t.Helper()
+				require.Len(t, result.PathParams, 1)
+				ann := result.PathParams[0].Field.Annotations.Get("param")
+				require.NotNil(t, ann)
+				paramAnn, ok := ann.(*ast.ParamAnnotation)
+				require.True(t, ok)
+				require.False(t, paramAnn.AllowReserved)
+			},
+		},
+		{
+			name:            "PathParameterKeywordMisplacedPhp",
+			path:            "/test/{id}",
+			openAPIYAML:     pathAllowReservedKeywordYAML,
+			template:        "php",
+			expectedWarning: "path parameter \"id\" has `allowReserved: true`, which only applies to query parameters; use `x-speakeasy-param-encoding-override: allowReserved` on the parameter instead",
+			validate: func(t *testing.T, result *ast.RequestParams) {
+				t.Helper()
+				require.Len(t, result.PathParams, 1)
+				ann := result.PathParams[0].Field.Annotations.Get("param")
+				require.NotNil(t, ann)
+				paramAnn, ok := ann.(*ast.ParamAnnotation)
+				require.True(t, ok)
+				require.False(t, paramAnn.AllowReserved)
+			},
+		},
+		{
+			name:            "QueryParameterAllowReservedUnsupportedPhp",
+			path:            "/test/{id}",
+			openAPIYAML:     queryAllowReservedYAML,
+			template:        "php",
+			expectedWarning: "query parameter \"filter\" has `allowReserved: true`, which this language does not support; the parameter value will use standard percent encoding",
+			validate: func(t *testing.T, result *ast.RequestParams) {
+				t.Helper()
+				require.Len(t, result.QueryParams, 1)
+				ann := result.QueryParams[0].Field.Annotations.Get("param")
+				require.NotNil(t, ann)
+				paramAnn, ok := ann.(*ast.ParamAnnotation)
+				require.True(t, ok)
+				require.False(t, paramAnn.AllowReserved)
+			},
+		},
 	}
 
 	for _, tt := range tests {
@@ -398,6 +503,7 @@ paths:
 			require.NoError(t, err)
 
 			generator := &Generator{
+				target:    types.Target{Template: tt.template},
 				subsystem: setup.Subsystem,
 				schemas: &schemas.Schemas{
 					Config:    setup.Config,

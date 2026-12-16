@@ -1,0 +1,10 @@
+id: 1797368706-7dda1b93
+features:
+    - core
+targets:
+    - php
+type: fix
+bump: minor
+description: 'add fixFlags.encodePathParams to percent-encode path parameters and reject dot segments. Enabled by default for new SDKs and disabled for existing SDKs. Use x-speakeasy-param-encoding-override: allowReserved to preserve supported reserved characters.'
+author: 2ynn
+date: "2026-12-15"

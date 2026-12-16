@@ -248,6 +248,14 @@ function templateParamAnnotation(annotation: ParamAnnotation): string {
     }
   }
 
+  if (annotation.AllowReserved && annotation.ParamType === "pathParam") {
+    if (encodePathParams()) {
+      serialization = `allowReserved=true,${serialization}`;
+    } else {
+      warnAllowReservedIgnored(annotation);
+    }
+  }
+
   return `${annotation.ParamType}:${serialization}name=${name}${extras}`;
 }
 
@@ -315,4 +323,23 @@ function templateFormAnnotation(annotation: FormAnnotation): string {
   }
 
   return `form:name=${name}${serialization}${dateTimeFormat}`;
+}
+
+function encodePathParams(): boolean {
+  return !!context.Global.Config.FixFlags?.["encodePathParams"];
+}
+registerTemplateFunc("encodePathParams", encodePathParams);
+
+const allowReservedIgnoredWarnings = new Set<string>();
+
+function warnAllowReservedIgnored(annotation: ParamAnnotation) {
+  if (allowReservedIgnoredWarnings.has(annotation.Name)) {
+    return;
+  }
+  allowReservedIgnoredWarnings.add(annotation.Name);
+
+  logWarning(
+    `path parameter "${annotation.Name}" has \`x-speakeasy-param-encoding-override: allowReserved\`, which has no effect unless fixFlags.encodePathParams is enabled`,
+    0,
+  );
 }

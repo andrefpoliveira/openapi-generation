@@ -6,7 +6,7 @@ management:
   speakeasyVersion: internal
   generationVersion: internal
   releaseVersion: 0.0.1
-  configChecksum: 0abcdf92e37e6c5c89f0fd41e8dcb6cf
+  configChecksum: 8ad398c228f28ae7ac5a8e3e6f6237ad
 features:
   php:
     additionalProperties: 0.1.1
@@ -978,9 +978,9 @@ trackedFiles:
   src/Utils/Options.php:
     last_write_checksum: sha1:4a4e3779a278399959d44c74db6e6e035fdce216
   src/Utils/ParamsMetadata.php:
-    last_write_checksum: sha1:ec070f930e190e920b3b56656bee4b87a4b3e5c4
+    last_write_checksum: sha1:c29a81a3dd6cc4599aa3314b30fc2003ff431fa1
   src/Utils/PathParameters.php:
-    last_write_checksum: sha1:73e7ae0e7cbf721c0a58d6eed09e61c07235b990
+    last_write_checksum: sha1:de9413e52d63bbfc0f77bfc8ba6873d0dff625d3
   src/Utils/PhpDocTypeParser.php:
     last_write_checksum: sha1:fc389c81335b39fa22d4efb11ea9f5302d2ff72b
   src/Utils/QueryParameters.php:
@@ -1018,7 +1018,7 @@ trackedFiles:
   src/Utils/UnionMatchContext.php:
     last_write_checksum: sha1:0c5376211d8a7e0492b4fca8b5968f46147e0637
   src/Utils/Utils.php:
-    last_write_checksum: sha1:43759fe19802dddbd958bf19456a54a7ebb3739b
+    last_write_checksum: sha1:c7e50c2684f5c0b46f451081507835d4426dbaf1
   src/ValidateResponse.php:
     last_write_checksum: sha1:bce76154b02a0b719f0eb3bf4c64ceb09ed85545
   src/ValidateResponseBody.php:

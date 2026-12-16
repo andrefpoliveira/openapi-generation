@@ -114,7 +114,7 @@ final class HooksTest extends TestCase
         $this->assertNotNull($response);
         $this->assertEquals(200, $response->httpMeta->response->getStatusCode());
         $this->assertEquals(Helpers::getHttpBinUrl() . "/anything/hooks/beforeCreateRequestPaths/foo/bar", $response->res->url);
-        $this->assertEquals("/anything/hooks/beforeCreateRequestPaths/foo/bar", $response->res->headers->oldPathname);
+        $this->assertEquals("/anything/hooks/beforeCreateRequestPaths/foo%2Fbar", $response->res->headers->oldPathname);
     }
 
     public function testClientCredentialsOptionSuccess(): void

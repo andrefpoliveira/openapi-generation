@@ -316,16 +316,18 @@ func readGenYAML(t *testing.T, outDir string) string {
 	return strings.ReplaceAll(string(data), "\r\n", "\n")
 }
 
+type fixFlagsDefaultCase struct {
+	name     string
+	config   bool
+	lock     bool
+	fixFlags string
+	expected map[string]bool
+}
+
 func TestCsharpFixFlagsDefault(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name     string
-		config   bool
-		lock     bool
-		fixFlags string
-		expected map[string]bool
-	}{
+	runFixFlagsDefaultCases(t, "csharp", []fixFlagsDefaultCase{
 		{
 			name:     "new SDK",
 			expected: map[string]bool{"spreadAdditionalProperties": true, "parseDecimalStringsInvariant": true, "skipAfterSuccessHookOnError": true, "errorOnStreamEndBeforeSentinel": true},
@@ -369,7 +371,41 @@ func TestCsharpFixFlagsDefault(t *testing.T) {
 			fixFlags: "parseDecimalStringsInvariant: false",
 			expected: map[string]bool{"parseDecimalStringsInvariant": false},
 		},
-	}
+	})
+}
+
+func TestPhpFixFlagsDefault(t *testing.T) {
+	t.Parallel()
+
+	runFixFlagsDefaultCases(t, "php", []fixFlagsDefaultCase{
+		{
+			name:     "new SDK",
+			expected: map[string]bool{"encodePathParams": true},
+		},
+		{
+			name:     "existing SDK without fixFlags",
+			config:   true,
+			lock:     true,
+			expected: map[string]bool{"encodePathParams": false},
+		},
+		{
+			name:     "existing SDK with encodePathParams true",
+			config:   true,
+			lock:     true,
+			fixFlags: "encodePathParams: true",
+			expected: map[string]bool{"encodePathParams": true},
+		},
+		{
+			name:     "new SDK with encodePathParams false",
+			config:   true,
+			fixFlags: "encodePathParams: false",
+			expected: map[string]bool{"encodePathParams": false},
+		},
+	})
+}
+
+func runFixFlagsDefaultCases(t *testing.T, target string, tests []fixFlagsDefaultCase) {
+	t.Helper()
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -379,7 +415,7 @@ func TestCsharpFixFlagsDefault(t *testing.T) {
 			speakeasyDir := filepath.Join(outDir, ".speakeasy")
 			require.NoError(t, os.MkdirAll(speakeasyDir, 0o755))
 			if tc.config {
-				writeGenConfigWithTestsDisabled(t, outDir, "csharp")
+				writeGenConfigWithTestsDisabled(t, outDir, target)
 				if tc.fixFlags != "" {
 					genYAML := filepath.Join(speakeasyDir, "gen.yaml")
 					data, err := os.ReadFile(genYAML)
@@ -392,9 +428,9 @@ func TestCsharpFixFlagsDefault(t *testing.T) {
 				}
 			}
 
-			cfg := loadGenConfigForTarget(t, outDir, "csharp")
-			fixFlags, ok := cfg.Config.Languages["csharp"].Cfg["fixFlags"].(map[string]any)
-			require.True(t, ok, "csharp fixFlags missing from loaded config")
+			cfg := loadGenConfigForTarget(t, outDir, target)
+			fixFlags, ok := cfg.Config.Languages[target].Cfg["fixFlags"].(map[string]any)
+			require.True(t, ok, "%s fixFlags missing from loaded config", target)
 			// A fixFlags map in gen.yaml replaces the defaults; templates read an absent flag as false.
 			for flag, expected := range tc.expected {
 				value, present := fixFlags[flag]

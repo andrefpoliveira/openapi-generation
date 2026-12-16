@@ -17,7 +17,8 @@ class ParamsMetadata
         public string $name,
         public string $serialization,
         public string $dateTimeFormat,
-        public bool $serializeToString
+        public bool $serializeToString,
+        public bool $allowReserved
     ) {
     }
 
@@ -38,6 +39,7 @@ class ParamsMetadata
         $serialization = '';
         $dateTimeFormat = '';
         $serializeToString = false;
+        $allowReserved = false;
 
         switch ($type) {
             case 'queryParam':
@@ -55,6 +57,10 @@ class ParamsMetadata
         }
 
         $options = explode(',', $metadata);
+        if ($type === 'pathParam' && $options[0] === 'allowReserved=true') {
+            $allowReserved = true;
+            array_shift($options);
+        }
 
         foreach ($options as $opt) {
             $parts = explode('=', $opt);
@@ -80,7 +86,8 @@ class ParamsMetadata
             name: $name,
             serialization: $serialization,
             dateTimeFormat: $dateTimeFormat,
-            serializeToString: $serializeToString
+            serializeToString: $serializeToString,
+            allowReserved: $allowReserved
         );
 
     }

@@ -45,6 +45,8 @@ php:
   defaultErrorName: SDKException
   enableOpenEnums: true
   envVarPrefix: OPENAPI
+  fixFlags:
+    encodePathParams: true
   flattenGlobalSecurity: true
   forwardCompatibleEnumsByDefault: false
   imports:

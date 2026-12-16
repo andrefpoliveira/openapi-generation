@@ -86,6 +86,7 @@ class Utils
 
         $pp = new PathParameters();
         $params = $type !== null ? $pp->parsePathParams($type, $pathParams, $globals) : [];
+        $pp->rejectDotSegments($path, $params);
 
         return Utils::templateUrl($url, $params);
     }
