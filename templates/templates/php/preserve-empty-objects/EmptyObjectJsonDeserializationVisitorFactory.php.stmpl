@@ -1,0 +1,48 @@
+declare(strict_types=1);
+
+namespace {{.Global.Config.Namespace}}\Utils;
+
+use Speakeasy\Serializer\EventDispatcher\EventDispatcherInterface;
+use Speakeasy\Serializer\GraphNavigatorInterface;
+use Speakeasy\Serializer\Visitor\DeserializationVisitorInterface;
+use Speakeasy\Serializer\Visitor\Factory\DeserializationVisitorFactory;
+
+final class EmptyObjectJsonDeserializationVisitorFactory implements DeserializationVisitorFactory
+{
+    private const HANDLERS = [EnumHandler::class, DateTimeHandler::class, DateHandler::class, BigIntHandler::class, BigDecimalHandler::class];
+
+    private int $options = 0;
+
+    private bool $listening = false;
+
+    public function __construct(private readonly EventDispatcherInterface $dispatcher)
+    {
+    }
+
+    public function getVisitor(): DeserializationVisitorInterface
+    {
+        return new EmptyObjectJsonDeserializationVisitor($this->options, $this->listen(...));
+    }
+
+    public function setOptions(int $options): self
+    {
+        $this->options = $options;
+
+        return $this;
+    }
+
+    private function listen(): void
+    {
+        if ($this->listening) {
+            return;
+        }
+        $this->listening = true;
+        foreach (self::HANDLERS as $handler) {
+            foreach ($handler::getSubscribingMethods() as $method) {
+                if ($method['direction'] === GraphNavigatorInterface::DIRECTION_DESERIALIZATION) {
+                    $this->dispatcher->addListener('serializer.pre_deserialize', [EmptyObjectJsonDeserializationVisitor::class, 'onPreDeserialize'], $method['type'], 'json');
+                }
+            }
+        }
+    }
+}

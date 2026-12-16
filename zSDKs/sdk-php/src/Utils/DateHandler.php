@@ -11,7 +11,7 @@ namespace OpenAPI\OpenAPI\Utils;
 use Speakeasy\Serializer\Context;
 use Speakeasy\Serializer\GraphNavigator;
 use Speakeasy\Serializer\Handler\SubscribingHandlerInterface;
-use Speakeasy\Serializer\JsonDeserializationVisitor;
+use Speakeasy\Serializer\Visitor\DeserializationVisitorInterface;
 use Speakeasy\Serializer\JsonSerializationVisitor;
 
 class DateHandler implements SubscribingHandlerInterface
@@ -54,7 +54,7 @@ class DateHandler implements SubscribingHandlerInterface
     }
 
     /** @phpstan-ignore-next-line */
-    public function deserializeDateTimeToJson(JsonDeserializationVisitor $visitor, string $data, array $type, Context $context): mixed
+    public function deserializeDateTimeToJson(DeserializationVisitorInterface $visitor, string $data, array $type, Context $context): mixed
     {
         return \Brick\DateTime\LocalDate::parse($data);
     }

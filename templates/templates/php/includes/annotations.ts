@@ -330,6 +330,11 @@ function encodePathParams(): boolean {
 }
 registerTemplateFunc("encodePathParams", encodePathParams);
 
+function preserveEmptyObjects(): boolean {
+  return !!context.Global.Config.FixFlags?.["preserveEmptyObjects"];
+}
+registerTemplateFunc("preserveEmptyObjects", preserveEmptyObjects);
+
 const allowReservedIgnoredWarnings = new Set<string>();
 
 function warnAllowReservedIgnored(annotation: ParamAnnotation) {

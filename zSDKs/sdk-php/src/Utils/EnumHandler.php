@@ -12,7 +12,7 @@ use Speakeasy\Serializer\Context;
 use Speakeasy\Serializer\Exception\NotAcceptableException;
 use Speakeasy\Serializer\GraphNavigator;
 use Speakeasy\Serializer\Handler\SubscribingHandlerInterface;
-use Speakeasy\Serializer\JsonDeserializationVisitor;
+use Speakeasy\Serializer\Visitor\DeserializationVisitorInterface;
 use Speakeasy\Serializer\JsonSerializationVisitor;
 
 class EnumHandler implements SubscribingHandlerInterface
@@ -51,7 +51,7 @@ class EnumHandler implements SubscribingHandlerInterface
     }
 
     /** @phpstan-ignore-next-line */
-    public function deserializeEnumFromJson(JsonDeserializationVisitor $visitor, mixed $data, array $type, Context $context): mixed
+    public function deserializeEnumFromJson(DeserializationVisitorInterface $visitor, mixed $data, array $type, Context $context): mixed
     {
         $type = $type['params'][0]['name'] ?? null;
         if ($type === null || ! is_a($type, \BackedEnum::class, true)) {

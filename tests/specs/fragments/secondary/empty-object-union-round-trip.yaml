@@ -1,0 +1,137 @@
+openapi: 3.1.0
+security:
+  - apiKeyAuth: []
+  - oauth2: []
+  - clientCredentials: [read, write]
+  - customSchemeAppId: []
+  - basicHttp: []
+  - accessToken: []
+  - {}
+paths:
+  /anything/empty-object-unions:
+    post:
+      operationId: emptyObjectUnionsPost
+      description: >-
+        Sends an object whose property is a union of a free-form object, a
+        list and scalars, and reads the echoed object back from the response,
+        so that a value read from the response can be sent back unchanged.
+        Empty objects and empty lists in that value must keep their shape
+        when the union can tell them apart.
+      tags:
+        - unions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmptyObjectUnions"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  json:
+                    $ref: "#/components/schemas/EmptyObjectUnions"
+components:
+  schemas:
+    EmptyObjectUnions:
+      type: object
+      description: >-
+        Object with optional unions of objects and lists. One is a union of a
+        string, a number, a free-form object and a list of strings. Another
+        is a union of an object whose values accept anything and two lists
+        of integers in different formats, which share one wire type, so any
+        list of integers matches both lists. The next is the same object
+        with two lists of different item types. Another pairs the object
+        with two lists whose item unions list the same scalar types in
+        different nestings, so an integer matches both item alternatives.
+        The last two nest a union of the object and a list of integers in a
+        union with a list of strings, in both orders.
+      properties:
+        value:
+          oneOf:
+            - type: string
+            - type: number
+            - type: object
+              additionalProperties: true
+            - type: array
+              items:
+                type: string
+        mapOrRepeatedList:
+          oneOf:
+            - type: object
+              additionalProperties:
+                $ref: "#/components/schemas/AnyValueOrString"
+            - type: array
+              items:
+                type: integer
+            - type: array
+              items:
+                type: integer
+                format: int32
+        mapOrDistinctLists:
+          oneOf:
+            - type: object
+              additionalProperties:
+                $ref: "#/components/schemas/AnyValueOrString"
+            - type: array
+              items:
+                type: integer
+            - type: array
+              items:
+                type: string
+        mapOrEquivalentLists:
+          oneOf:
+            - type: object
+              additionalProperties:
+                $ref: "#/components/schemas/AnyValueOrString"
+            - type: array
+              items:
+                $ref: "#/components/schemas/IntegerOrNestedString"
+            - type: array
+              items:
+                $ref: "#/components/schemas/IntegerOrString"
+        nestedUnionOrList:
+          oneOf:
+            - $ref: "#/components/schemas/MapOrIntegerList"
+            - type: array
+              items:
+                type: string
+        listOrNestedUnion:
+          oneOf:
+            - type: array
+              items:
+                type: string
+            - $ref: "#/components/schemas/MapOrIntegerList"
+    MapOrIntegerList:
+      description: >-
+        Union of an object whose values accept anything and a list of
+        integers.
+      oneOf:
+        - type: object
+          additionalProperties:
+            $ref: "#/components/schemas/AnyValueOrString"
+        - type: array
+          items:
+            type: integer
+    IntegerOrNestedString:
+      description: >-
+        Union of an integer and a union of an integer and a string.
+      oneOf:
+        - type: integer
+        - $ref: "#/components/schemas/IntegerOrString"
+    IntegerOrString:
+      description: Union of an integer and a string.
+      oneOf:
+        - type: integer
+        - type: string
+    AnyValueOrString:
+      description: >-
+        Union of an unconstrained value and a string, which generates a value
+        of any type. A string matches both alternatives.
+      oneOf:
+        - {}
+        - type: string

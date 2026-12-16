@@ -5,7 +5,7 @@ namespace {{.Global.Config.Namespace}}\Utils;
 use Speakeasy\Serializer\Context;
 use Speakeasy\Serializer\GraphNavigator;
 use Speakeasy\Serializer\Handler\SubscribingHandlerInterface;
-use Speakeasy\Serializer\JsonDeserializationVisitor;
+use Speakeasy\Serializer\{{if preserveEmptyObjects}}Visitor\DeserializationVisitorInterface{{else}}JsonDeserializationVisitor{{end}};
 use Speakeasy\Serializer\JsonSerializationVisitor;
 
 class DateTimeHandler implements SubscribingHandlerInterface
@@ -48,7 +48,7 @@ class DateTimeHandler implements SubscribingHandlerInterface
     }
 
     /** @phpstan-ignore-next-line */
-    public function deserializeDateTimeToJson(JsonDeserializationVisitor $visitor, string $data, array $type, Context $context): mixed
+    public function deserializeDateTimeToJson({{if preserveEmptyObjects}}DeserializationVisitorInterface{{else}}JsonDeserializationVisitor{{end}} $visitor, string $data, array $type, Context $context): mixed
     {
         return new \DateTime($data);
     }

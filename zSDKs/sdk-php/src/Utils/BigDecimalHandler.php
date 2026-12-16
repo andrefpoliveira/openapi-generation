@@ -11,7 +11,7 @@ namespace OpenAPI\OpenAPI\Utils;
 use Speakeasy\Serializer\Context;
 use Speakeasy\Serializer\GraphNavigator;
 use Speakeasy\Serializer\Handler\SubscribingHandlerInterface;
-use Speakeasy\Serializer\JsonDeserializationVisitor;
+use Speakeasy\Serializer\Visitor\DeserializationVisitorInterface;
 use Speakeasy\Serializer\JsonSerializationVisitor;
 
 class BigDecimalHandler implements SubscribingHandlerInterface
@@ -58,7 +58,7 @@ class BigDecimalHandler implements SubscribingHandlerInterface
     }
 
     /** @phpstan-ignore-next-line */
-    public function deserialize(JsonDeserializationVisitor $visitor, string|float $data, array $type, Context $context): mixed
+    public function deserialize(DeserializationVisitorInterface $visitor, string|float $data, array $type, Context $context): mixed
     {
         return \Brick\Math\BigDecimal::of(is_float($data) ? (string) $data : $data);
     }

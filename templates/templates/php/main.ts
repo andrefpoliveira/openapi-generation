@@ -34,6 +34,9 @@ function getJobs(): Job[] {
   if (context.Global.Config.EnableOpenEnums) {
     jobs.push(getTemplateDirectoryJob("open-enums", "src/Utils"));
   }
+  if (preserveEmptyObjects()) {
+    jobs.push(getTemplateDirectoryJob("preserve-empty-objects", "src/Utils"));
+  }
   jobs.push(...getGeneratedLicenseJobs());
 
   // Template tests directory

@@ -47,6 +47,7 @@ php:
   envVarPrefix: OPENAPI
   fixFlags:
     encodePathParams: true
+    preserveEmptyObjects: true
   flattenGlobalSecurity: true
   forwardCompatibleEnumsByDefault: false
   imports:

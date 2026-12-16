@@ -380,26 +380,39 @@ func TestPhpFixFlagsDefault(t *testing.T) {
 	runFixFlagsDefaultCases(t, "php", []fixFlagsDefaultCase{
 		{
 			name:     "new SDK",
-			expected: map[string]bool{"encodePathParams": true},
+			expected: map[string]bool{"encodePathParams": true, "preserveEmptyObjects": true},
 		},
 		{
 			name:     "existing SDK without fixFlags",
 			config:   true,
 			lock:     true,
-			expected: map[string]bool{"encodePathParams": false},
+			expected: map[string]bool{"encodePathParams": false, "preserveEmptyObjects": false},
 		},
 		{
 			name:     "existing SDK with encodePathParams true",
 			config:   true,
 			lock:     true,
 			fixFlags: "encodePathParams: true",
-			expected: map[string]bool{"encodePathParams": true},
+			expected: map[string]bool{"encodePathParams": true, "preserveEmptyObjects": false},
+		},
+		{
+			name:     "existing SDK with preserveEmptyObjects true",
+			config:   true,
+			lock:     true,
+			fixFlags: "preserveEmptyObjects: true",
+			expected: map[string]bool{"encodePathParams": false, "preserveEmptyObjects": true},
 		},
 		{
 			name:     "new SDK with encodePathParams false",
 			config:   true,
 			fixFlags: "encodePathParams: false",
 			expected: map[string]bool{"encodePathParams": false},
+		},
+		{
+			name:     "new SDK with preserveEmptyObjects false",
+			config:   true,
+			fixFlags: "preserveEmptyObjects: false",
+			expected: map[string]bool{"preserveEmptyObjects": false},
 		},
 	})
 }

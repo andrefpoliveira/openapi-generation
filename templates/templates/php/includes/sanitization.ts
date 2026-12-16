@@ -329,6 +329,7 @@ function sanitizeUnionType(
   if (typesToShallowEmbed.has(typeDef.Name)) {
     return "array<string, mixed>";
   }
+  const shallowEmbedOnEntry = new Set(typesToShallowEmbed);
   const isCircular = detectCircularUnion(typeDef);
   const members = typeDef.AssociatedTypes.flatMap((member) => {
     const type = sanitizeType(
@@ -354,20 +355,69 @@ function sanitizeUnionType(
   ) {
     return "mixed";
   }
+  if (qualification === Qualification.ANNOTATION) {
+    return associatedTypes.join("|");
+  }
   // The wire annotation already distinguishes array<string, mixed> from a list.
-  if (
-    qualification !== Qualification.ANNOTATION &&
+  const admitsStdClass =
     typeDef.AssociatedTypes.some((t) => t.Type.toString() === "array") &&
     typeDef.AssociatedTypes.some(
       (t) =>
         t.Type.toString() === "map" && t.ItemType.Type.toString() === "any",
-    )
-  ) {
+    );
+  if (preserveEmptyObjects()) {
+    const alternatives = associatedTypes.flatMap((t) => splitTopLevel(t, "|"));
+    if (
+      admitsStdClass ||
+      hasFreeFormMap(typeDef, usageLocation, shallowEmbedOnEntry)
+    ) {
+      alternatives.push("\\stdClass");
+    }
+    return [...new Set(alternatives)].join("|");
+  } else if (admitsStdClass) {
     associatedTypes.push("\\stdClass");
   }
   return associatedTypes.join("|");
 }
 registerTemplateFunc("sanitizeUnionType", sanitizeUnionType);
+
+// UnionHandler returns \stdClass only for unions with a free-form map among the
+// members of their wire annotation. The set must be the one the union was
+// entered with, so circular members render as they do in that annotation.
+function hasFreeFormMap(
+  typeDef: TypeDef,
+  usageLocation: string,
+  shallowEmbedOnEntry: Set<string>,
+): boolean {
+  return splitTopLevel(
+    sanitizeUnionType(
+      typeDef,
+      usageLocation,
+      Qualification.ANNOTATION,
+      new Set(shallowEmbedOnEntry),
+    ),
+    "|",
+  ).includes("array<string, mixed>");
+}
+
+function splitTopLevel(type: string, separator: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < type.length; i++) {
+    const char = type[i];
+    if (char === "<" || char === "(") {
+      depth++;
+    } else if (char === ">" || char === ")") {
+      depth--;
+    } else if (char === separator && depth === 0) {
+      parts.push(type.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  parts.push(type.slice(start).trim());
+  return parts;
+}
 
 function detectCircularUnion(typeDef: TypeDef): boolean {
   const circularReferences = typeDef.AssociatedTypes.filter(

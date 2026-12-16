@@ -131,17 +131,29 @@ final class UnionHandler implements SubscribingHandlerInterface
             throw new RuntimeException('XML deserialisation into union types is not supported yet.');
         }
 
+        if ($visitor instanceof EmptyObjectJsonDeserializationVisitor && $visitor->hasEmptyObjects()) {
+            if ($visitor->isEmptyObject($data)) {
+                if ($this->acceptsEmptyObject($type)) {
+                    return $data;
+                }
+                $data = get_object_vars($data);
+            }
+            if (is_array($data) && ! $this->keepsEmptyObjectsIn($visitor, $data, $type)) {
+                $data = $visitor->removeEmptyObjects($data);
+            }
+        }
+
         // if three params exist, it may mean that there was a union discriminator set for this type.
         // It also may mean that there are three possible types.
         if ($this->paramsLookLikeUnionDiscriminator($type)) {
             $lookupField = $type['params'][1];
-            if (empty($data[$lookupField])) {
+            if (empty($data[$lookupField]) || ($visitor instanceof EmptyObjectJsonDeserializationVisitor && $visitor->removeEmptyObjects($data[$lookupField]) === [])) {
                 throw new NonVisitableTypeException(sprintf('Union Discriminator Field "%s" not found in data', $lookupField));
             }
 
             $unionMap = $type['params'][2];
 
-            $lookupValue = $data[$lookupField];
+            $lookupValue = $visitor instanceof EmptyObjectJsonDeserializationVisitor ? $visitor->removeEmptyObjects($data[$lookupField]) : $data[$lookupField];
             if (empty($unionMap[$lookupValue])) {
                 throw new NonVisitableTypeException(sprintf('Union Discriminator Map does not contain key "%s"', $lookupValue));
             }
@@ -168,6 +180,80 @@ final class UnionHandler implements SubscribingHandlerInterface
         //   params[1] = discriminator field name
         //   params[2] = mapping of discriminator value -> FQCN
         return count($type['params']) === 3 && $type['params'][0] === null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $type
+     * @return bool
+     */
+    private function acceptsEmptyObject(array $type): bool
+    {
+        if ($this->paramsLookLikeUnionDiscriminator($type)) {
+            return false;
+        }
+        $maps = 0;
+        $lists = 0;
+        foreach ($type['params'] as $member) {
+            if ($this->isFreeFormMap($member)) {
+                $maps++;
+            } elseif ($this->isList($member)) {
+                $lists++;
+            } elseif (! in_array($member['name'], ['NULL', 'int', 'integer', 'float', 'double', 'bool', 'boolean', 'string'], true)) {
+                return false;
+            }
+        }
+
+        return $maps === 1 && $lists === 1;
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $data
+     * @param  array<string, mixed>  $type
+     * @return bool
+     */
+    private function keepsEmptyObjectsIn(EmptyObjectJsonDeserializationVisitor $visitor, array $data, array $type): bool
+    {
+        if ($this->paramsLookLikeUnionDiscriminator($type)) {
+            return true;
+        }
+        $containers = [];
+        foreach ($type['params'] as $member) {
+            if (str_starts_with((string) $member['name'], '(')) {
+                return false;
+            }
+            if ($member['name'] === 'array') {
+                $containers[] = $member;
+            }
+        }
+        if (count($containers) < 2) {
+            return $containers === [] || ! $visitor->containsUnion($containers[0]);
+        }
+        if (! $this->acceptsEmptyObject($type) || ! $this->isFreeFormMap($containers[0])) {
+            return false;
+        }
+        $item = $containers[1]['params'][array_key_last($containers[1]['params'])]['name'];
+
+        return $item === 'mixed' || ($item === 'string' && (! array_is_list($data) || $visitor->isEmptyObject($data[0] ?? null)));
+    }
+
+    /**
+     * @param  array<string, mixed>  $member
+     * @return bool
+     */
+    private function isFreeFormMap(array $member): bool
+    {
+        return $member['name'] === 'array' && count($member['params']) === 2
+            && $member['params'][0]['name'] === 'string' && $member['params'][1]['name'] === 'mixed';
+    }
+
+    /**
+     * @param  array<string, mixed>  $member
+     * @return bool
+     */
+    private function isList(array $member): bool
+    {
+        return $member['name'] === 'array' && (count($member['params']) === 1
+            || (count($member['params']) === 2 && in_array($member['params'][0]['name'], ['int', 'integer'], true)));
     }
 
     /**

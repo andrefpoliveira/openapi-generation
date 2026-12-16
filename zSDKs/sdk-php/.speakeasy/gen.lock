@@ -6,7 +6,7 @@ management:
   speakeasyVersion: internal
   generationVersion: internal
   releaseVersion: 0.0.1
-  configChecksum: 8ad398c228f28ae7ac5a8e3e6f6237ad
+  configChecksum: 95b00fc236ec805a3597d78c3a384659
 features:
   php:
     additionalProperties: 0.1.1
@@ -946,13 +946,13 @@ trackedFiles:
   src/UserPassAuth.php:
     last_write_checksum: sha1:1f839eb35ebcd65254cd42594bca80ff1cec49a0
   src/Utils/BigDecimalHandler.php:
-    last_write_checksum: sha1:2276e207691b80f9f470500a35364956ee229d7d
+    last_write_checksum: sha1:3b6926896a412f86cca0ed0d2ae32355b8fe49d8
   src/Utils/BigIntHandler.php:
-    last_write_checksum: sha1:8c2c106fe08ad27d703811f5b6c32b96a88db2fa
+    last_write_checksum: sha1:22c03604dd0b3f7543a5527c603915e78beea46f
   src/Utils/DateHandler.php:
-    last_write_checksum: sha1:270e65d0415feecf8f1394575dfe08ed43ace966
+    last_write_checksum: sha1:9d63ba91eb2415fe8ef2836d44398641645bae59
   src/Utils/DateTimeHandler.php:
-    last_write_checksum: sha1:49fbc27fe536fe976c54280817bec30a638be82c
+    last_write_checksum: sha1:71bbe4d6dc5406f0007fa69e0f1eacbda0bb7028
   src/Utils/DefaultRequest.php:
     last_write_checksum: sha1:e03f9fd6de894067e8b80684cba54d04ccd51c20
   src/Utils/DefaultResponse.php:
@@ -961,16 +961,20 @@ trackedFiles:
     last_write_checksum: sha1:54e40698d4e3e9611b761b1c2a5931e9470db79e
   src/Utils/DefaultUri.php:
     last_write_checksum: sha1:432ca70c9a72ad2169a3e058d3e6c135a3841b2f
+  src/Utils/EmptyObjectJsonDeserializationVisitor.php:
+    last_write_checksum: sha1:ce83175f1dcae84213fe904e68de00fcce2451d5
+  src/Utils/EmptyObjectJsonDeserializationVisitorFactory.php:
+    last_write_checksum: sha1:fd65c4a962f8be5ace1825dcf61c728c0409fc01
   src/Utils/EnumHandler.php:
-    last_write_checksum: sha1:5644650e4d59c7c475a1273d8f89e4557faf5621
+    last_write_checksum: sha1:781b483effcd7c8faeddae513fc8cb3d58a2773b
   src/Utils/FormMetadata.php:
     last_write_checksum: sha1:88a51ef0c94473353e3f2f04a1d2709d8bc5f79d
   src/Utils/Headers.php:
     last_write_checksum: sha1:75746f8ace759eaddae532702d3afb7c0e5622e9
   src/Utils/JSON.php:
-    last_write_checksum: sha1:b49961369c764b929d1659b2b273b9d86a670b1c
+    last_write_checksum: sha1:ebcec695608ff7e04375b22630605c28453b4319
   src/Utils/MixedJSONHandler.php:
-    last_write_checksum: sha1:902cbcd699941b44614c317c43a7ab4092bfc8aa
+    last_write_checksum: sha1:09bda51443281f4ed644fed468890b6343e28458
   src/Utils/MultipartMetadata.php:
     last_write_checksum: sha1:6f5c9cc3bdeea3ca179708aebcb3c9073a027822
   src/Utils/OpenEnum.php:
@@ -1014,7 +1018,7 @@ trackedFiles:
   src/Utils/SpeakeasyMetadata.php:
     last_write_checksum: sha1:2589987f8d12f35ddd430503c0803806c1e639e0
   src/Utils/UnionHandler.php:
-    last_write_checksum: sha1:05b8d4ac640af0c92b007475ad1350863e07ac0d
+    last_write_checksum: sha1:86b5df8ef5f0b58abf11cba0a0555b86ad02655b
   src/Utils/UnionMatchContext.php:
     last_write_checksum: sha1:0c5376211d8a7e0492b4fca8b5968f46147e0637
   src/Utils/Utils.php:
