@@ -93,8 +93,10 @@ public class GetAsset {
         <T> HttpRequest buildRequest(T request, Class<T> klass) throws Exception {
             String url = Utils.generateURL(klass, this.baseUrl, "/assets/{id}", request, null);
             HTTPRequest req = new HTTPRequest(url, "GET").timeout(this.timeout);
-            req.addHeader("Accept", "application/json;q=1, text/event-stream;q=0")
-                    .addHeader("user-agent", SDKConfiguration.USER_AGENT);
+            if (_headers.get("Accept").isEmpty()) {
+                req.addHeader("Accept", "application/json;q=1, text/event-stream;q=0");
+            }
+            req.addHeader("user-agent", SDKConfiguration.USER_AGENT);
             _headers.forEach((k, list) -> list.forEach(v -> req.addHeader(k, v)));
 
             req.addQueryParams(Utils.getQueryParams(klass, request, null));

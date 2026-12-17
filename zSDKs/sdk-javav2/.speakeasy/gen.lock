@@ -482,7 +482,7 @@ trackedFiles:
   docs/sdks/obsolete/README.md:
     last_write_checksum: sha1:7f4660f0adea3cd4569bdd3cd18a3f60e4a6f96e
   docs/sdks/sdk/README.md:
-    last_write_checksum: sha1:76f213be1030795add6c831e20a30429f2df6c01
+    last_write_checksum: sha1:706e15b34e70192098709d41346aca2204fac31d
   docs/sdks/singlebar/README.md:
     last_write_checksum: sha1:483fb767c817868cd8123b3f004e032d2339f477
   docs/sdks/singlefoo/README.md:
@@ -679,10 +679,12 @@ trackedFiles:
     last_write_checksum: sha1:ab094834aa60b6997cdf07d48ece47bf8f4578cf
   src/main/java/org/openapis/openapi/models/operations/BinaryAndStringUploadResponse.java:
     last_write_checksum: sha1:398b3b936835b600e8f3095e0fc3b40c0000dde1
+  src/main/java/org/openapis/openapi/models/operations/ChatAcceptEnum.java:
+    last_write_checksum: sha1:42ca3381ba81abe85c8ffa7c7ba59b0e7b275f56
   src/main/java/org/openapis/openapi/models/operations/ChatRequest.java:
     last_write_checksum: sha1:1a2e9553f04231d6b03b3df70b88e215c696cd51
   src/main/java/org/openapis/openapi/models/operations/ChatRequestBuilder.java:
-    last_write_checksum: sha1:cead587001e39258f163f5be00b279f6f764fd86
+    last_write_checksum: sha1:f54d227366a6a0512ddad8f210520ee5c0acc870
   src/main/java/org/openapis/openapi/models/operations/ChatResponse.java:
     last_write_checksum: sha1:414c1a8f96193164388b4561b9736a47100d9069
   src/main/java/org/openapis/openapi/models/operations/ChatResponseBody.java:
@@ -725,10 +727,12 @@ trackedFiles:
     last_write_checksum: sha1:3a4de442d56a71390c87004f7717a74451d1210f
   src/main/java/org/openapis/openapi/models/operations/File.java:
     last_write_checksum: sha1:e5c02db421c7d313a219a37b3eb146395b985651
+  src/main/java/org/openapis/openapi/models/operations/GetAssetAcceptEnum.java:
+    last_write_checksum: sha1:0739cee4f79df4257770ed76e11779b4ad014fc4
   src/main/java/org/openapis/openapi/models/operations/GetAssetRequest.java:
     last_write_checksum: sha1:4d509d65a0814cda344f14081482025fcd1b7707
   src/main/java/org/openapis/openapi/models/operations/GetAssetRequestBuilder.java:
-    last_write_checksum: sha1:c426272b64d1550d642eb980d6d335e264e0b44e
+    last_write_checksum: sha1:0d0afbad4279c54f5e547fb44a67a6f4a32dbffe
   src/main/java/org/openapis/openapi/models/operations/GetAssetResponse.java:
     last_write_checksum: sha1:e5fba425262a707e584eccfbd27e860bc5c8fea8
   src/main/java/org/openapis/openapi/models/operations/GetBinaryDefaultResponseRequestBuilder.java:
@@ -897,10 +901,12 @@ trackedFiles:
     last_write_checksum: sha1:319d28ec2f833ebf88352d7b6fbf3f0fe61def2a
   src/main/java/org/openapis/openapi/models/operations/QueryParam2.java:
     last_write_checksum: sha1:bec8ad63fe68689a3186e73f74ff0f8ef7e3b2b1
+  src/main/java/org/openapis/openapi/models/operations/RenderAssetAcceptEnum.java:
+    last_write_checksum: sha1:6a70255ccb30479b780af95edd36fb98bbada0bc
   src/main/java/org/openapis/openapi/models/operations/RenderAssetRequest.java:
     last_write_checksum: sha1:0b8e4d09d2b160f1175021f061784f6489e733fc
   src/main/java/org/openapis/openapi/models/operations/RenderAssetRequestBuilder.java:
-    last_write_checksum: sha1:b47f604699a0b876d64178c709e36d14834af59b
+    last_write_checksum: sha1:c4d1921c9ffcf29a95fa144e9b999d8f20e65f9c
   src/main/java/org/openapis/openapi/models/operations/RenderAssetResponse.java:
     last_write_checksum: sha1:bcc5a7e00d6754a79842454f38c9dffab4a53732
   src/main/java/org/openapis/openapi/models/operations/ResultArray.java:
@@ -962,7 +968,7 @@ trackedFiles:
   src/main/java/org/openapis/openapi/models/operations/async/BinaryAndStringUploadResponse.java:
     last_write_checksum: sha1:c08328b1b186646f26eccd206a7d6e27d71f5202
   src/main/java/org/openapis/openapi/models/operations/async/ChatRequestBuilder.java:
-    last_write_checksum: sha1:2b2469dcecbdcf1b0ada464f284421e8a972dd29
+    last_write_checksum: sha1:009644510ca94343a786520b3a1b84ecd9aacc90
   src/main/java/org/openapis/openapi/models/operations/async/ChatResponse.java:
     last_write_checksum: sha1:812457b8293d4346fd6f3f99235497383ca74e2b
   src/main/java/org/openapis/openapi/models/operations/async/CreateNamespaceConflictRequestBuilder.java:
@@ -990,7 +996,7 @@ trackedFiles:
   src/main/java/org/openapis/openapi/models/operations/async/Deprecated1Response.java:
     last_write_checksum: sha1:b0baba6512e4d81e387a71855eea8b455ca7d435
   src/main/java/org/openapis/openapi/models/operations/async/GetAssetRequestBuilder.java:
-    last_write_checksum: sha1:94ed550b4aafc34c1319281de2806b2778e37193
+    last_write_checksum: sha1:3d902282359e2c5f1e7121ae92033368745faf9e
   src/main/java/org/openapis/openapi/models/operations/async/GetAssetResponse.java:
     last_write_checksum: sha1:43ef2c6cafc5762e6bb6a49ce61e6e93a4f8afce
   src/main/java/org/openapis/openapi/models/operations/async/GetBinaryDefaultResponseRequestBuilder.java:
@@ -1110,7 +1116,7 @@ trackedFiles:
   src/main/java/org/openapis/openapi/models/operations/async/PutNamespaceConflictResponse.java:
     last_write_checksum: sha1:478fa68716688881287cedd6fa84350393cf6147
   src/main/java/org/openapis/openapi/models/operations/async/RenderAssetRequestBuilder.java:
-    last_write_checksum: sha1:aa29b942e8b8044645689b064a937b3f073fcf67
+    last_write_checksum: sha1:9f473c9176dde13e92bb309f894d791c15db3893
   src/main/java/org/openapis/openapi/models/operations/async/RenderAssetResponse.java:
     last_write_checksum: sha1:cffea78b7b142c33bee0297c841bffc4a75697d1
   src/main/java/org/openapis/openapi/models/operations/async/RootGroupOpRequestBuilder.java:
@@ -1338,101 +1344,101 @@ trackedFiles:
   src/main/java/org/openapis/openapi/models/webhooks/async/PaymentUpdatedResponse.java:
     last_write_checksum: sha1:4d9d06b5d30250ffbcf73401c7934511e7690599
   src/main/java/org/openapis/openapi/operations/Auth.java:
-    last_write_checksum: sha1:77b225633205115e0be886ae484ffcf6529ff40d
+    last_write_checksum: sha1:01f4422f06c51c926d54d34d90988871e014c573
   src/main/java/org/openapis/openapi/operations/BinaryAndStringUpload.java:
-    last_write_checksum: sha1:129870ba18b980cac5b8bb56601d78c2b03f992e
+    last_write_checksum: sha1:f1c1253d4499b2b976cca36bdd039e4b4b395fb8
   src/main/java/org/openapis/openapi/operations/Chat.java:
-    last_write_checksum: sha1:8b7dcd713cd5c8b08a97e67b59f7fcaf535bac79
+    last_write_checksum: sha1:50d74b9a9b3af6d8cb209908c8aeaa7c1b8a9113
   src/main/java/org/openapis/openapi/operations/CreateNamespaceConflict.java:
-    last_write_checksum: sha1:3db5bc70319083e48be1a8dda8fa221a7aa03f91
+    last_write_checksum: sha1:9aaeec054b8e008d85bdf2ec7764e5e887a9837c
   src/main/java/org/openapis/openapi/operations/CreateSingleNamespaceFooPet.java:
-    last_write_checksum: sha1:ad8113e12ca0da74c3ecb7704d020656d0f4caa3
+    last_write_checksum: sha1:d057097e8ae5e592b3d20d55c69ca95af5cf0799
   src/main/java/org/openapis/openapi/operations/CreateUser.java:
-    last_write_checksum: sha1:16acdc5d1718a9cf8f6d16dbdd76fbf1a86081bc
+    last_write_checksum: sha1:3c14bfb69451c73ca3c910a0584621f2248238b9
   src/main/java/org/openapis/openapi/operations/CreateWithUnion.java:
-    last_write_checksum: sha1:37573399064f7ecc937be3cccb8bf93ee2902f67
+    last_write_checksum: sha1:d5eab3ef6b412f4fa946cf6323de76fae7feb27d
   src/main/java/org/openapis/openapi/operations/DeleteUser.java:
-    last_write_checksum: sha1:76b1e0fc23548d85868c0a9bb8ea6bd8264a4033
+    last_write_checksum: sha1:fd35b6d9d2f8c592fdc85e2efaa292a20109570d
   src/main/java/org/openapis/openapi/operations/Deprecated1.java:
-    last_write_checksum: sha1:069250b32b2d4f8c75599176bc19b8f914cb4767
+    last_write_checksum: sha1:73b2a6d86cef874abe88c712c403966a5d96a492
   src/main/java/org/openapis/openapi/operations/GetAsset.java:
-    last_write_checksum: sha1:4a45f43496ac280e6601e557b766400b93b21ceb
+    last_write_checksum: sha1:4cd0ac66b9c31680487aa3970b9937449ac1604e
   src/main/java/org/openapis/openapi/operations/GetBinaryDefaultResponse.java:
-    last_write_checksum: sha1:73bf399c83c009fc5e437061ec60411c28e2c102
+    last_write_checksum: sha1:fd0809e5b9440586f094a41c73539b454d863725
   src/main/java/org/openapis/openapi/operations/GetDuplicateExportCollision.java:
-    last_write_checksum: sha1:d0ff50dd6bdd54e04d6a0dc702009b389ca22188
+    last_write_checksum: sha1:595240f00ae1e084375262bbfef4a9cc0d074eec
   src/main/java/org/openapis/openapi/operations/GetEmptyObjectError.java:
-    last_write_checksum: sha1:b10b1e118cf861010699f5942306aee5a9d2a47d
+    last_write_checksum: sha1:42fc31692dcf308dddddd9090578e565ad882766
   src/main/java/org/openapis/openapi/operations/GetErrorOnlyExample.java:
-    last_write_checksum: sha1:e83758faa979d3c54732d4c1c012e9fe64e8d8eb
+    last_write_checksum: sha1:07cecf59d188e48e76dfd7d20c0cda3966da325f
   src/main/java/org/openapis/openapi/operations/GetFullyFlattenedRequest.java:
-    last_write_checksum: sha1:2f96119290f435ea6f1459bf8988a6d4c6379368
+    last_write_checksum: sha1:5756604b3cbbe622948738b1840591351e2fcde1
   src/main/java/org/openapis/openapi/operations/GetNamedPrimitiveUnion.java:
-    last_write_checksum: sha1:a3f5a096707f9701bcd4032aa8fd03621f88be2b
+    last_write_checksum: sha1:7811f912d82efbba44ee397d0b6d630ab64a9323
   src/main/java/org/openapis/openapi/operations/GetNamespaceAnimal.java:
-    last_write_checksum: sha1:39f3664903b6a707f55450a335134767ff241995
+    last_write_checksum: sha1:c7f2b8c88bc6729db1506be2f20b09856eb3fc4f
   src/main/java/org/openapis/openapi/operations/GetNamespaceConflict.java:
-    last_write_checksum: sha1:8cdb381b29e70d272589115ab10f90397b73f0a5
+    last_write_checksum: sha1:7fd8a2d253d9e7eabf521cf532678e7bac3b7064
   src/main/java/org/openapis/openapi/operations/GetNamespaceOrganization.java:
-    last_write_checksum: sha1:e89a82ce4d4080bed7085d3e93450f02d90e40d2
+    last_write_checksum: sha1:c75273d84ccf00bdec4311fcf5f9cf7ba2cff4a1
   src/main/java/org/openapis/openapi/operations/GetNamespaceTypes.java:
-    last_write_checksum: sha1:4b990bb2fda4a8c8b62b757318047f13b2789320
+    last_write_checksum: sha1:94f89b61a1a6f0ac1fd7a7f1816fda0cce037661
   src/main/java/org/openapis/openapi/operations/GetNamespaceVehicle.java:
-    last_write_checksum: sha1:89cb7f2086eda4e0453c2617ecbeaf6f8e35d004
+    last_write_checksum: sha1:851aff03cb3e2f8304809ddd8bf585f1e6049387
   src/main/java/org/openapis/openapi/operations/GetNestedIntegerString.java:
-    last_write_checksum: sha1:f4b9500edbcedf98e45eb832a449764582ec2bf4
+    last_write_checksum: sha1:59b50b99af3e9bbd46f9e4eb9e3747ad912c0d15
   src/main/java/org/openapis/openapi/operations/GetPetOwners.java:
-    last_write_checksum: sha1:f7813ae0bdee8a7abbe7c5a45520d6312b6581d6
+    last_write_checksum: sha1:7fa3916dc7b31a6cbe97a8c47e69f513d6330c86
   src/main/java/org/openapis/openapi/operations/GetPolymorphism.java:
-    last_write_checksum: sha1:261db28848958ccafe506fdbe61cee8831c274bd
+    last_write_checksum: sha1:895a643eb4ef9b615068fca84f2187837293f486
   src/main/java/org/openapis/openapi/operations/GetPositionalDefault.java:
-    last_write_checksum: sha1:4f1382a39ab7c49ad41d0bb3e7933a1021639510
+    last_write_checksum: sha1:60c1da4a489b0c3561d49d38f85951df6fae6a1c
   src/main/java/org/openapis/openapi/operations/GetRequestBodyFlattenedAway.java:
-    last_write_checksum: sha1:728ada40fe2a1443e04c9308bc9cc73d22348376
+    last_write_checksum: sha1:4e166be0090af045e85f15fab996a786fc5f02ea
   src/main/java/org/openapis/openapi/operations/GetSingleNamespaceBarPet.java:
-    last_write_checksum: sha1:1c38e4c0e2a4355ed6ddcd27300551991c3b7504
+    last_write_checksum: sha1:6f1c261e9665330cdb054a2841002591b11776c3
   src/main/java/org/openapis/openapi/operations/GetSingleNamespaceFooPet.java:
-    last_write_checksum: sha1:a04938cdfe948ec4e877003a009daebbe1006313
+    last_write_checksum: sha1:da4723a928b6340d12d93a6d468eaf9de1501554
   src/main/java/org/openapis/openapi/operations/GetTripleNamespaceConflict.java:
-    last_write_checksum: sha1:e03920c12674b3b9d8ed8ab4b78bc030e5f2644d
+    last_write_checksum: sha1:f1d3fb82a7b5d7136f7834bafea04200918c0529
   src/main/java/org/openapis/openapi/operations/GetUser.java:
-    last_write_checksum: sha1:0169dc0db02c1c651231ef951b38c54f4450bda3
+    last_write_checksum: sha1:26325e5585bd7cb790a4828162909c9220b2f695
   src/main/java/org/openapis/openapi/operations/ListTest1.java:
-    last_write_checksum: sha1:d6448887da3edca0f9db3847790bee9fad529f00
+    last_write_checksum: sha1:76c20ed2d37379492d6438f1b832ca91ad2d40c8
   src/main/java/org/openapis/openapi/operations/Login.java:
-    last_write_checksum: sha1:dbff11d24f13af380c4131c7609fdb4fe425048b
+    last_write_checksum: sha1:cf138f870089780342cab88aef36a70dde51c329
   src/main/java/org/openapis/openapi/operations/NestedGroupOp.java:
-    last_write_checksum: sha1:bef9e4ad34e691a3d1e71a6279e17a431251717c
+    last_write_checksum: sha1:c7c15d0a3537c2957c731683f78ed31775c959d9
   src/main/java/org/openapis/openapi/operations/OperationWithLeadingAndTrailingUnderscores.java:
-    last_write_checksum: sha1:2c34343023822b61fb53b0de19b3a43d97e03c97
+    last_write_checksum: sha1:b1fa02a6d1e73ca292f9ebddcafd7e9c586280a9
   src/main/java/org/openapis/openapi/operations/Operations.java:
     last_write_checksum: sha1:3260fb03177679d7bc618db1d2b33a363b566218
   src/main/java/org/openapis/openapi/operations/ParenthesesInPathAllowed.java:
-    last_write_checksum: sha1:bd434c105672e55c4b88f43db09bba7f7dfd8956
+    last_write_checksum: sha1:db5539dee4112fbcc96a741f84cbb63238c403d2
   src/main/java/org/openapis/openapi/operations/PostFile.java:
-    last_write_checksum: sha1:3e9d300b132f84f0d8fc32e5e43923b2c2e76326
+    last_write_checksum: sha1:7cb344add62f82014e0e9cfa518e539a22d107a4
   src/main/java/org/openapis/openapi/operations/PostFileWithEncoding.java:
-    last_write_checksum: sha1:7efdb6820a1815b3b5b46143ae7ce0c5cd6bf21d
+    last_write_checksum: sha1:9d789ee4e34d3b2c57b39e06347548b853849163
   src/main/java/org/openapis/openapi/operations/PostTest2.java:
-    last_write_checksum: sha1:34786bc170f0f89d63ad7a0bfd3e99d07be9df85
+    last_write_checksum: sha1:98ff41dfe0e01cfe4f619a447ebf61d69eabdcd9
   src/main/java/org/openapis/openapi/operations/PutNamespaceConflict.java:
-    last_write_checksum: sha1:cd8d4c343470ed5d124aa25e11cfb3cf3affcdde
+    last_write_checksum: sha1:1407475c547af7cf2408f70a12b9f1589c6a0ac7
   src/main/java/org/openapis/openapi/operations/RenderAsset.java:
-    last_write_checksum: sha1:3b9e8d190961b0b522febe619f3c32d737058b6b
+    last_write_checksum: sha1:00cb8fb7587f6cb93d325050083afa2b338574da
   src/main/java/org/openapis/openapi/operations/RootGroupOp.java:
-    last_write_checksum: sha1:3b19748cf7380d47c7aef6a7b79a212888baf6f7
+    last_write_checksum: sha1:3bcccca3060b62b8d152998e218c57b3cc3dfb59
   src/main/java/org/openapis/openapi/operations/SubGroupOp.java:
-    last_write_checksum: sha1:8af681c5176eb01c1a3e66ab18c043da72e3d9fc
+    last_write_checksum: sha1:2dfaabca1375a869e1225ebe6ffad713c06bc3bc
   src/main/java/org/openapis/openapi/operations/TestEndpoint.java:
-    last_write_checksum: sha1:9772fcd9a44a0f0491d69111aa64be0f4c40016d
+    last_write_checksum: sha1:dfa49cce01e99065b8e3a889a7db509dc2537b16
   src/main/java/org/openapis/openapi/operations/TestEnumFormats.java:
-    last_write_checksum: sha1:fc647a7735e1be186941a8c2bb7d10030fd5d57a
+    last_write_checksum: sha1:1828eee93292f31381a270128f9f64e842f89c4f
   src/main/java/org/openapis/openapi/operations/UpdateUser.java:
-    last_write_checksum: sha1:6e100936bfc07b345bf498220cfb44d8012b7c34
+    last_write_checksum: sha1:29799341987e132ca59905c0a088126e4291a5bf
   src/main/java/org/openapis/openapi/operations/UrlValidationStressTest.java:
-    last_write_checksum: sha1:cbfd5f87d27d9f6979b2401bdb47117e7990fcd1
+    last_write_checksum: sha1:8728306913cd691f4e8058015161e40dff830e6b
   src/main/java/org/openapis/openapi/operations/Validate.java:
-    last_write_checksum: sha1:48f692b189e9dfd685ddba2e10579ed46172ac2e
+    last_write_checksum: sha1:ac73a40927c9bb159efa56c211a29d64cf194041
   src/main/java/org/openapis/openapi/utils/AsyncHook.java:
     last_write_checksum: sha1:d582162a9f2dd46687abcb38c5d1691709a245eb
   src/main/java/org/openapis/openapi/utils/AsyncHooks.java:
@@ -1480,7 +1486,7 @@ trackedFiles:
   src/main/java/org/openapis/openapi/utils/HeaderMetadata.java:
     last_write_checksum: sha1:1e1dbac9cf0e18f0d4c3b21b4c91774146c48ebb
   src/main/java/org/openapis/openapi/utils/Headers.java:
-    last_write_checksum: sha1:eb53b0d863120902d8943d4be93945bb7889ab40
+    last_write_checksum: sha1:c29f9436eecd24fa306806ac698189d1d26c2753
   src/main/java/org/openapis/openapi/utils/Helpers.java:
     last_write_checksum: sha1:82a8fe6b6695174df1e8a39d2d6fd8cd9e2fcd06
   src/main/java/org/openapis/openapi/utils/Hook.java:

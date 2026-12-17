@@ -19,6 +19,7 @@ import org.openapis.openapi.utils.Utils;
 public class GetAssetRequestBuilder {
     private final SDKConfiguration sdkConfiguration;
     private final Headers _headers = new Headers();
+    private GetAssetAcceptEnum acceptHeaderOverride;
     private final GetAssetRequest.Builder pojoBuilder;
     private GetAssetRequest request;
     private final Options.Builder optionsBuilder;
@@ -62,14 +63,31 @@ public class GetAssetRequestBuilder {
     }
 
     /**
+     * Requests a single response media type for this call, replacing the
+     * default {@code Accept} header and any {@code Accept} value set through
+     * {@link #header(String, String)}.
+     *
+     * @param acceptHeaderOverride the response media type to request
+     * @return this builder
+     */
+    public GetAssetRequestBuilder acceptHeaderOverride(GetAssetAcceptEnum acceptHeaderOverride) {
+        this.acceptHeaderOverride = Utils.checkNotNull(acceptHeaderOverride, "acceptHeaderOverride");
+        return this;
+    }
+
+    /**
      * Executes the request and returns the response.
      *
      * @return The response from the server.
      */
     public GetAssetResponse call() {
         Options options = optionsBuilder.build();
-        RequestOperation<GetAssetRequest, GetAssetResponse> operation =
-                new GetAsset.Sync(sdkConfiguration, options, _headers);
+        RequestOperation<GetAssetRequest, GetAssetResponse> operation = new GetAsset.Sync(
+                sdkConfiguration,
+                options,
+                this.acceptHeaderOverride == null
+                        ? _headers
+                        : _headers.copyWith("Accept", this.acceptHeaderOverride.value()));
         return operation.handleResponse(operation.doRequest(this._buildRequest()));
     }
 }

@@ -103,8 +103,10 @@ public class RenderAsset {
                 throw new IllegalArgumentException("Request body is required");
             }
             req.setBody(Optional.ofNullable(serializedRequestBody));
-            req.addHeader("Accept", "application/json;q=1, text/event-stream;q=0")
-                    .addHeader("user-agent", SDKConfiguration.USER_AGENT);
+            if (_headers.get("Accept").isEmpty()) {
+                req.addHeader("Accept", "application/json;q=1, text/event-stream;q=0");
+            }
+            req.addHeader("user-agent", SDKConfiguration.USER_AGENT);
             _headers.forEach((k, list) -> list.forEach(v -> req.addHeader(k, v)));
             Utils.configureSecurity(req, this.sdkConfiguration.securitySource().getSecurity());
 

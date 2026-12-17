@@ -17,6 +17,7 @@ import org.openapis.openapi.utils.Utils;
 public class ChatRequestBuilder {
     private final SDKConfiguration sdkConfiguration;
     private final Headers _headers = new Headers();
+    private ChatAcceptEnum acceptHeaderOverride;
     private ChatRequest request;
     private final Options.Builder optionsBuilder;
 
@@ -47,13 +48,31 @@ public class ChatRequestBuilder {
     }
 
     /**
+     * Requests a single response media type for this call, replacing the
+     * default {@code Accept} header and any {@code Accept} value set through
+     * {@link #header(String, String)}.
+     *
+     * @param acceptHeaderOverride the response media type to request
+     * @return this builder
+     */
+    public ChatRequestBuilder acceptHeaderOverride(ChatAcceptEnum acceptHeaderOverride) {
+        this.acceptHeaderOverride = Utils.checkNotNull(acceptHeaderOverride, "acceptHeaderOverride");
+        return this;
+    }
+
+    /**
      * Executes the request and returns the response.
      *
      * @return The response from the server.
      */
     public ChatResponse call() {
         Options options = optionsBuilder.build();
-        RequestOperation<ChatRequest, ChatResponse> operation = new Chat.Sync(sdkConfiguration, options, _headers);
+        RequestOperation<ChatRequest, ChatResponse> operation = new Chat.Sync(
+                sdkConfiguration,
+                options,
+                this.acceptHeaderOverride == null
+                        ? _headers
+                        : _headers.copyWith("Accept", this.acceptHeaderOverride.value()));
         return operation.handleResponse(operation.doRequest(this._buildRequest()));
     }
 }

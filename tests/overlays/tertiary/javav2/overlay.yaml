@@ -7,3 +7,168 @@ actions:
   # Remove operation incompatible with generated tests (non-discriminated unions)
   - target: $.paths.*.*[?(@.operationId == 'smartUnionPreservesOrderOnTie')]
     remove: true
+  - target: $.components.schemas
+    update:
+      AcceptOverrideWidget:
+        type: object
+        required:
+          - name
+        properties:
+          name:
+            type: string
+      AcceptOverridePage:
+        type: object
+        required:
+          - items
+        properties:
+          items:
+            type: array
+            items:
+              type: integer
+          next:
+            type:
+              - string
+              - "null"
+  - target: $.paths
+    update:
+      /acceptOverrides/paged:
+        get:
+          operationId: acceptOverridePaged
+          description: |-
+            Page-numbered pagination whose pages can be returned as two JSON
+            media types. A per-call Accept override must apply to every page
+            request.
+          tags:
+            - acceptOverrides
+          parameters:
+            - name: page
+              in: query
+              schema:
+                type: integer
+          x-speakeasy-pagination:
+            type: offsetLimit
+            inputs:
+              - name: page
+                in: parameters
+                type: page
+            outputs:
+              results: $.items
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/AcceptOverridePage"
+                application/vnd.acme.page+json:
+                  schema:
+                    $ref: "#/components/schemas/AcceptOverridePage"
+      /acceptOverrides/linked:
+        get:
+          operationId: acceptOverrideLinked
+          description: |-
+            URL-based pagination whose pages can be returned as two JSON media
+            types. A per-call Accept override must apply to the next-page URL
+            request.
+          tags:
+            - acceptOverrides
+          parameters:
+            - name: cursor
+              in: query
+              schema:
+                type: string
+          x-speakeasy-pagination:
+            type: url
+            outputs:
+              nextUrl: $.next
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/AcceptOverridePage"
+                application/vnd.acme.page+json:
+                  schema:
+                    $ref: "#/components/schemas/AcceptOverridePage"
+      /acceptOverrides/retried:
+        get:
+          operationId: acceptOverrideRetried
+          description: |-
+            A retried operation with JSON and plain text responses. A per-call
+            Accept override must apply to every attempt.
+          tags:
+            - acceptOverrides
+          x-speakeasy-retries:
+            strategy: backoff
+            backoff:
+              initialInterval: 10
+              maxInterval: 50
+              maxElapsedTime: 2000
+              exponent: 1.1
+            statusCodes:
+              - 503
+            retryConnectionErrors: false
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/AcceptOverrideWidget"
+                text/plain:
+                  schema:
+                    type: string
+      /acceptOverrides/mediaTypes:
+        get:
+          operationId: acceptOverrideMediaTypes
+          description: |-
+            Response media types whose override names need normalization:
+            parameterized and case-only duplicates, punctuation-only differences
+            and wildcards. Query parameters occupy the default builder method
+            name and the default enum class name.
+          tags:
+            - acceptOverrides
+          parameters:
+            - name: acceptHeaderOverride
+              in: query
+              schema:
+                type: string
+            - name: acceptOverrideMediaTypesAcceptEnum
+              in: query
+              schema:
+                type: string
+                enum:
+                  - first
+                  - second
+          responses:
+            "200":
+              description: OK
+              content:
+                text/json; charset=utf-8:
+                  schema:
+                    type: string
+                text/json:
+                  schema:
+                    type: string
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/AcceptOverrideWidget"
+                application/JSON:
+                  schema:
+                    $ref: "#/components/schemas/AcceptOverrideWidget"
+                application/vnd.acme+json:
+                  schema:
+                    $ref: "#/components/schemas/AcceptOverrideWidget"
+                application/vnd.acme.json:
+                  schema:
+                    $ref: "#/components/schemas/AcceptOverrideWidget"
+                application/vnd-acme-json:
+                  schema:
+                    $ref: "#/components/schemas/AcceptOverrideWidget"
+                text/*:
+                  schema:
+                    type: string
+                "*/*":
+                  schema:
+                    type: string

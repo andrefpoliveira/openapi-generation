@@ -75,6 +75,15 @@ function templateMethodParametersDocsSDKs(operation: Operation): SDKDocType[] {
     });
   }
 
+  if (hasAcceptOverride(operation)) {
+    contents.push({
+      Name: acceptOverrideBuilderMethodName(operation),
+      Type: acceptEnumClassName(operation),
+      Optional: true,
+      Description: acceptOverrideDocDescription(operation),
+    });
+  }
+
   return contents;
 }
 
@@ -151,6 +160,16 @@ function templateMethodParametersDocs(operation: Operation): string {
       ":heavy_minus_sign:",
       "An optional server URL to use.",
       "http://localhost:8080",
+    ]);
+  }
+
+  if (hasAcceptOverride(operation)) {
+    contents.push([
+      `\`${acceptOverrideBuilderMethodName(operation)}\``,
+      `*${acceptEnumClassName(operation)}*`,
+      ":heavy_minus_sign:",
+      acceptOverrideDocDescription(operation),
+      "",
     ]);
   }
 

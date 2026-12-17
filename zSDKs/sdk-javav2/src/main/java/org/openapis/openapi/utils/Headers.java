@@ -81,6 +81,24 @@ public final class Headers {
         return this;
     }
 
+    /**
+     * Returns a copy of these headers in which all values for a header name are
+     * replaced by a single value. Header name is case-insensitive.
+     *
+     * @param name  header name
+     * @param value header value
+     * @return a new instance
+     */
+    public Headers copyWith(String name, String value) {
+        Utils.checkNotNull(name, "name");
+        Utils.checkNotNull(value, "value");
+        Map<String, List<String>> copy = map();
+        List<String> values = new ArrayList<>();
+        values.add(value);
+        copy.put(name.toLowerCase(Locale.ENGLISH), values);
+        return new Headers(copy);
+    }
+
     public Headers add(Headers headers) {
         Utils.checkNotNull(headers, "headers");
         headers.forEach((key, values) -> values.forEach(value -> add(key, value)));

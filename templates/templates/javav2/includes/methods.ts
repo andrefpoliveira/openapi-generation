@@ -371,6 +371,7 @@ function templateMethodCallArgs(
   includeRequestOptions: boolean = true,
   continuationIndent = 8,
   groupLength: number = 3,
+  headersArg: string = "_headers",
 ): string {
   const filtered = parameters.filter((p) => {
     if (typeof p === "string") {
@@ -386,7 +387,7 @@ function templateMethodCallArgs(
     return p.Assignment || p.Name;
   });
   if (includeRequestOptions) {
-    mapped.push("_headers");
+    mapped.push(headersArg);
   }
   const grouped = groupArgs(mapped, groupLength);
   if (grouped.length == 1) {
@@ -715,6 +716,16 @@ function getOptionalUsageMethodParameters(
             params.push(`\n${templateIndent(indent + 1)}.serverURL\(${url}\)`);
             break;
           }
+          case "content_type": {
+            const override = templateAcceptOverrideUsage(
+              usageContext.Operation,
+              scope.OpFilter,
+            );
+            if (override) {
+              params.push(`\n${templateIndent(indent + 1)}${override}`);
+            }
+            break;
+          }
           case "retries": {
             params.push(
               indentString(
@@ -823,11 +834,16 @@ function templateRequestBuilderContent(
     private final ${sdkConfig} sdkConfiguration;
     private final ${javaImportLocal(
       "utils.Headers",
-    )} _headers = new ${javaImportLocal("utils.Headers")}(); 
+    )} _headers = new ${javaImportLocal(
+      "utils.Headers",
+    )}(); ${templateAcceptOverrideBuilderField(op.Operation)}
 
     public ${builderType}(${sdkConfig} sdkConfiguration) {
         this.sdkConfiguration = sdkConfiguration;
-    }${requestBuilderMethods(parameters, builderType)}
+    }${requestBuilderMethods(
+      parameters,
+      builderType,
+    )}${templateAcceptOverrideBuilderMethod(op.Operation, builderType)}
 
 ${requestBuilderCallMethod(op, options)}${templateRequestDefaultValueSuppliers(
     op.Operation,
@@ -1086,7 +1102,9 @@ function requestBuilderCallMethod(
   }
 
   code.push(`    public ${responseType} call() {`);
-  code.push(templateIndent(2) + templateOperationInit(op, true, op.IsAsync));
+  code.push(
+    templateIndent(2) + templateBuilderOperationInit(op, true, op.IsAsync),
+  );
   const initRequest = templateInitRequest(op);
   if (initRequest) {
     code.push(templateIndent(2) + initRequest);
@@ -1223,6 +1241,7 @@ function templateOperationInit(
   op: SDKOperation,
   initOptions: boolean = true,
   isAsync: boolean = false,
+  headersArg: string = "_headers",
 ): string {
   const code = [];
   if (initOptions && supportedMethodOptions(op.Operation).length > 0) {
@@ -1253,6 +1272,8 @@ function templateOperationInit(
                 opParams,
                 true,
                 36,
+                3,
+                headersArg,
               )});`);
   } else if (reqParam) {
     const nullFriendly = context.Global.Config.NullFriendlyParameters;
@@ -1270,6 +1291,8 @@ function templateOperationInit(
                 opParams,
                 true,
                 36,
+                3,
+                headersArg,
               )});`);
     } else {
       code.push(`
@@ -1282,6 +1305,8 @@ function templateOperationInit(
                 opParams,
                 true,
                 36,
+                3,
+                headersArg,
               )});`);
     }
   } else {
@@ -1295,6 +1320,8 @@ function templateOperationInit(
               opParams,
               true,
               36,
+              3,
+              headersArg,
             )});`);
     } else {
       code.push(`
@@ -1306,6 +1333,8 @@ function templateOperationInit(
               opParams,
               true,
               36,
+              3,
+              headersArg,
             )});`);
     }
   }
@@ -1382,7 +1411,7 @@ function templatePaginationCallAsIterable(op: SDKOperation): string {
     `
     public ${javaImport("java.lang.Iterable")}<${resType}> callAsIterable() {`,
   ];
-  code.push(templateOperationInit(op));
+  code.push(templateBuilderOperationInit(op));
   const initRequest = templateInitRequest(op);
   if (initRequest) {
     code.push(initRequest);
@@ -1471,9 +1500,13 @@ function asyncPaginatorSetupLines(
         )} options = optionsBuilder.build();`,
       );
     }
-    lines.push(`${templateIndent(2)}${templateOperationInit(op, false, true)}`);
+    lines.push(
+      `${templateIndent(2)}${templateBuilderOperationInit(op, false, true)}`,
+    );
   } else {
-    lines.push(`${templateIndent(2)}${templateOperationInit(op, true, true)}`);
+    lines.push(
+      `${templateIndent(2)}${templateBuilderOperationInit(op, true, true)}`,
+    );
   }
   return lines;
 }

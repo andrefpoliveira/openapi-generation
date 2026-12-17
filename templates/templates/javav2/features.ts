@@ -168,7 +168,6 @@ function isTestSkipped(test: string): boolean {
     "request-bodies-post-nullable-required-shared-object-all-set",
     "request-bodies-post-nullable-required-shared-object-optional-non-null",
     "request-bodies-wildcard-no-content-type",
-    "response-bodies-accept-header-override",
     "response-bodies-default-empty-string",
     "retries-request-timeout",
     "servers-global-server-with-invalid-templated-protocol",

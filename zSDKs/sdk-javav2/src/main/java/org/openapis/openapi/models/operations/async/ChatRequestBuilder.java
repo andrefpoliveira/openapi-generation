@@ -10,6 +10,7 @@ import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 import java.time.Duration;
 import org.openapis.openapi.SDKConfiguration;
+import org.openapis.openapi.models.operations.ChatAcceptEnum;
 import org.openapis.openapi.models.operations.ChatRequest;
 import org.openapis.openapi.models.operations.ChatStream;
 import org.openapis.openapi.operations.Chat;
@@ -22,6 +23,7 @@ import org.reactivestreams.Publisher;
 public class ChatRequestBuilder {
     private final SDKConfiguration sdkConfiguration;
     private final Headers _headers = new Headers();
+    private ChatAcceptEnum acceptHeaderOverride;
     private ChatRequest request;
     private final Options.Builder optionsBuilder;
 
@@ -52,6 +54,19 @@ public class ChatRequestBuilder {
     }
 
     /**
+     * Requests a single response media type for this call, replacing the
+     * default {@code Accept} header and any {@code Accept} value set through
+     * {@link #header(String, String)}.
+     *
+     * @param acceptHeaderOverride the response media type to request
+     * @return this builder
+     */
+    public ChatRequestBuilder acceptHeaderOverride(ChatAcceptEnum acceptHeaderOverride) {
+        this.acceptHeaderOverride = Utils.checkNotNull(acceptHeaderOverride, "acceptHeaderOverride");
+        return this;
+    }
+
+    /**
      * Executes the request and returns the response.
      *
      *
@@ -66,8 +81,12 @@ public class ChatRequestBuilder {
      */
     public EventStream<ChatResponse, ChatStream> call() {
         Options options = optionsBuilder.build();
-        AsyncRequestOperation<ChatRequest, ChatResponse> operation =
-                new Chat.Async(sdkConfiguration, options, _headers);
+        AsyncRequestOperation<ChatRequest, ChatResponse> operation = new Chat.Async(
+                sdkConfiguration,
+                options,
+                this.acceptHeaderOverride == null
+                        ? _headers
+                        : _headers.copyWith("Accept", this.acceptHeaderOverride.value()));
         return EventStream.forSSE(
                 operation.doRequest(this._buildRequest()).thenCompose(operation::handleResponse),
                 new TypeReference<>() {},

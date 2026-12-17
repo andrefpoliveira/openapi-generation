@@ -11,6 +11,7 @@ import jakarta.annotation.Nullable;
 import java.time.Duration;
 import org.openapis.openapi.SDKConfiguration;
 import org.openapis.openapi.models.operations.AssetStream;
+import org.openapis.openapi.models.operations.RenderAssetAcceptEnum;
 import org.openapis.openapi.models.operations.RenderAssetRequest;
 import org.openapis.openapi.operations.RenderAsset;
 import org.openapis.openapi.utils.Headers;
@@ -22,6 +23,7 @@ import org.reactivestreams.Publisher;
 public class RenderAssetRequestBuilder {
     private final SDKConfiguration sdkConfiguration;
     private final Headers _headers = new Headers();
+    private RenderAssetAcceptEnum acceptHeaderOverride;
     private RenderAssetRequest request;
     private final Options.Builder optionsBuilder;
 
@@ -52,6 +54,19 @@ public class RenderAssetRequestBuilder {
     }
 
     /**
+     * Requests a single response media type for this call, replacing the
+     * default {@code Accept} header and any {@code Accept} value set through
+     * {@link #header(String, String)}.
+     *
+     * @param acceptHeaderOverride the response media type to request
+     * @return this builder
+     */
+    public RenderAssetRequestBuilder acceptHeaderOverride(RenderAssetAcceptEnum acceptHeaderOverride) {
+        this.acceptHeaderOverride = Utils.checkNotNull(acceptHeaderOverride, "acceptHeaderOverride");
+        return this;
+    }
+
+    /**
      * Executes the request and returns the response.
      *
      *
@@ -66,8 +81,12 @@ public class RenderAssetRequestBuilder {
      */
     public EventStream<RenderAssetResponse, AssetStream> call() {
         Options options = optionsBuilder.build();
-        AsyncRequestOperation<RenderAssetRequest, RenderAssetResponse> operation =
-                new RenderAsset.Async(sdkConfiguration, options, _headers);
+        AsyncRequestOperation<RenderAssetRequest, RenderAssetResponse> operation = new RenderAsset.Async(
+                sdkConfiguration,
+                options,
+                this.acceptHeaderOverride == null
+                        ? _headers
+                        : _headers.copyWith("Accept", this.acceptHeaderOverride.value()));
         return EventStream.forSSE(
                 operation.doRequest(this._buildRequest()).thenCompose(operation::handleResponse),
                 new TypeReference<>() {},

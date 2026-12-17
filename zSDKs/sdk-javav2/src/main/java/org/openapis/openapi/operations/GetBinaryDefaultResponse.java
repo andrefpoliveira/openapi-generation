@@ -90,7 +90,10 @@ public class GetBinaryDefaultResponse {
         HttpRequest buildRequest() throws Exception {
             String url = Utils.generateURL(this.baseUrl, "/binaryDefaultResponse");
             HTTPRequest req = new HTTPRequest(url, "GET").timeout(this.timeout);
-            req.addHeader("Accept", "application/octet-stream").addHeader("user-agent", SDKConfiguration.USER_AGENT);
+            if (_headers.get("Accept").isEmpty()) {
+                req.addHeader("Accept", "application/octet-stream");
+            }
+            req.addHeader("user-agent", SDKConfiguration.USER_AGENT);
             _headers.forEach((k, list) -> list.forEach(v -> req.addHeader(k, v)));
             Utils.configureSecurity(req, this.sdkConfiguration.securitySource().getSecurity());
 

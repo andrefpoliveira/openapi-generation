@@ -1,0 +1,26 @@
+{{- recurse 1 -}}
+{{- $op := .Local -}}
+{{- $class := acceptEnumClassName $op -}}
+{{- $pkg := (getModelNamespace true "operations") -}}
+{{- $choices := acceptOverrideChoices $op -}}
+package {{$pkg}};
+{{genImports (print $pkg "." $class)}}
+/**
+ * Response media types that can be requested for a single call with
+ * {@code {{acceptOverrideBuilderMethodName $op}}} on the request builder.
+ */
+public enum {{$class}} {
+{{- range $i, $c := $choices}}
+    {{$c.Member}}("{{$c.Value}}"){{if lt $i (sub (len $choices) 1)}},{{else}};{{end}}
+{{- end}}
+
+    private final {{javaImportString}} value;
+
+    {{$class}}({{javaImportString}} value) {
+        this.value = value;
+    }
+
+    public {{javaImportString}} value() {
+        return value;
+    }
+}

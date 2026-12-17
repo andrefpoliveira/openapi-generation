@@ -172,7 +172,10 @@ public class PostTest2 {
                 throw new IllegalArgumentException("Request body is required");
             }
             req.setBody(Optional.ofNullable(serializedRequestBody));
-            req.addHeader("Accept", "multipart/form-data").addHeader("user-agent", SDKConfiguration.USER_AGENT);
+            if (_headers.get("Accept").isEmpty()) {
+                req.addHeader("Accept", "multipart/form-data");
+            }
+            req.addHeader("user-agent", SDKConfiguration.USER_AGENT);
             _headers.forEach((k, list) -> list.forEach(v -> req.addHeader(k, v)));
 
             req.addQueryParams(Utils.getQueryParams(klass, request, this.operationGlobals));

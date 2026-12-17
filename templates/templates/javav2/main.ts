@@ -219,6 +219,17 @@ function getSDKJobs(sdk: SDK): Job[] {
         ),
       );
     }
+    if (hasAcceptOverride(op)) {
+      jobs.push(
+        createTemplateFileJob(
+          "acceptenum.java.stmpl",
+          `${getSourceDirectory()}${operationsPath}${acceptEnumClassName(
+            op,
+          )}.java`,
+          op,
+        ),
+      );
+    }
     jobs.push(
       createTemplateFileJob(
         "operation.java.stmpl",

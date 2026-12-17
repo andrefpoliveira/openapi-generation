@@ -91,7 +91,10 @@ public class DeleteUser {
         <T> HttpRequest buildRequest(T request, Class<T> klass) throws Exception {
             String url = Utils.generateURL(klass, this.baseUrl, "/user/{id}", request, null);
             HTTPRequest req = new HTTPRequest(url, "DELETE").timeout(this.timeout);
-            req.addHeader("Accept", "*/*").addHeader("user-agent", SDKConfiguration.USER_AGENT);
+            if (_headers.get("Accept").isEmpty()) {
+                req.addHeader("Accept", "*/*");
+            }
+            req.addHeader("user-agent", SDKConfiguration.USER_AGENT);
             _headers.forEach((k, list) -> list.forEach(v -> req.addHeader(k, v)));
             Utils.configureSecurity(req, this.sdkConfiguration.securitySource().getSecurity());
 

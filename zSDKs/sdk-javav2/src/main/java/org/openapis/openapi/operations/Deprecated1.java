@@ -106,7 +106,10 @@ public class Deprecated1 {
         HttpRequest buildRequest() throws Exception {
             String url = Utils.generateURL(this.baseUrl, "/deprecated");
             HTTPRequest req = new HTTPRequest(url, "GET").timeout(this.timeout);
-            req.addHeader("Accept", "*/*").addHeader("user-agent", SDKConfiguration.USER_AGENT);
+            if (_headers.get("Accept").isEmpty()) {
+                req.addHeader("Accept", "*/*");
+            }
+            req.addHeader("user-agent", SDKConfiguration.USER_AGENT);
             _headers.forEach((k, list) -> list.forEach(v -> req.addHeader(k, v)));
             Utils.configureSecurity(req, this.sdkConfiguration.securitySource().getSecurity());
 

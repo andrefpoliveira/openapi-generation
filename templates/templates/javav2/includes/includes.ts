@@ -23,6 +23,7 @@ require("includes/fields.ts");
 require("includes/templating.ts");
 require("includes/options.ts");
 require("includes/methods.ts");
+require("includes/accept.ts");
 require("includes/imports.ts");
 require("includes/enums.ts");
 require("includes/documentation.ts");

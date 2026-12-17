@@ -23,6 +23,7 @@ package {{$pkg}};
 public class {{$className}} {
     private final {{$sdkConfig}} sdkConfiguration;
     private final {{javaImportLocal "utils.Headers"}} _headers = new {{javaImportLocal "utils.Headers"}}();
+    {{- templateAcceptOverrideBuilderField $op}}
     {{- if $pojoBuilderClassName}}
     private final {{javaImport $pojoBuilderClassName}}.Builder pojoBuilder;
     {{- end}}
@@ -100,6 +101,7 @@ public class {{$className}} {
         this._headers.add(name, value);
         return this;
     }
+    {{- templateAcceptOverrideBuilderMethod $op $className}}
 
     /**
     * Executes the request and returns the response.
@@ -132,7 +134,7 @@ public class {{$className}} {
         {{javaImport $optionsParam.Type}} options = optionsBuilder.build();
 {{- end}}
 {{- if $isAsync}}
-      {{- templateAsyncOperationInit .Local false}}
+      {{- templateBuilderOperationInit .Local false true}}
   {{- if $okHttp}}
     {{- if (isStreamingOperation $op)}}
       {{- if (isSSEOperation $op)}}
@@ -182,7 +184,7 @@ public class {{$className}} {
     {{- end}}
   {{- end}}{{/* $okHttp */}}
 {{- else}}{{/* not async */}}
-        {{- templateOperationInit .Local false}}
+        {{- templateBuilderOperationInit .Local false}}
         return operation.handleResponse(operation.doRequest({{if $reqParam}}this._buildRequest(){{end}}));
 {{- end}}
     }
