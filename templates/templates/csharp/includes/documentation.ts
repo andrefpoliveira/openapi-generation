@@ -102,8 +102,9 @@ function getCSharpMethodParameterDocs(
   source: GeneratedDocSource,
 ): CSharpParameterDoc[] {
   const fields = getMethodParameters(operation);
+  const args = getMethodArguments(operation);
 
-  return getMethodArguments(operation).map((arg, i) => {
+  const docs = args.map((arg, i): CSharpParameterDoc => {
     const field: FieldDef | undefined = fields[i];
     const optional = arg.Optional || arg.Default !== "";
 
@@ -143,6 +144,19 @@ function getCSharpMethodParameterDocs(
       Example: formatExamples(field.Type.Examples),
     };
   });
+
+  const accept = acceptHeaderOverride(operation);
+  if (accept) {
+    docs.splice(firstOptionalArgumentIndex(args), 0, {
+      Name: acceptHeaderOverrideParamName(operation),
+      Type: `*${accept.EnumName}*`,
+      Optional: true,
+      Description: ACCEPT_HEADER_OVERLOAD_DESCRIPTION,
+      Example: "",
+    });
+  }
+
+  return docs;
 }
 
 function methodParametersDocsSDKs(operation: Operation): SDKDocType[] {
@@ -217,6 +231,16 @@ function methodParametersDocsSDKs(operation: Operation): SDKDocType[] {
     if (operation.Security) {
       addSecurityParamDocumentationForSDKDocs(contents, operation);
     }
+  }
+
+  const accept = acceptHeaderOverride(operation);
+  if (accept) {
+    contents.push({
+      Name: acceptHeaderOverrideParamName(operation),
+      Type: accept.EnumName,
+      Optional: true,
+      Description: ACCEPT_HEADER_OVERLOAD_DESCRIPTION,
+    });
   }
 
   if (operation.Servers) {
@@ -313,6 +337,17 @@ function methodParametersDocs(operation: Operation): string {
     if (operation.Security) {
       addCSharpSecurityParamDocumentation(contents, operation);
     }
+  }
+
+  const accept = acceptHeaderOverride(operation);
+  if (accept) {
+    contents.push([
+      `\`${acceptHeaderOverrideParamName(operation)}\``,
+      `*${accept.EnumName}*`,
+      ":heavy_minus_sign:",
+      ACCEPT_HEADER_OVERLOAD_DESCRIPTION,
+      "",
+    ]);
   }
 
   if (operation.Servers) {

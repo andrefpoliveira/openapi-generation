@@ -311,6 +311,18 @@ wrong parameters.
   `timeout` gets another C# name where it would clash: `timeoutParam` with `positional`, the options member
   `TimeoutParam` with `params-object` (a required `timeout` argument keeps its name) and `SDKConfig.TimeoutValue` for a
   global parameter. v1 has none of these.
+- Response content type selection. An operation whose responses declare more than one content type sends them all in
+  the Accept header, the first with `q=1` and the others with `q=0`. Such an operation gets an `<OpId>AcceptEnum` in
+  the request models' namespace with one member per content type, named after it (`application/json` is
+  `ApplicationJson`, `*/*` is `Any`); media type parameters are dropped, so `text/json` and `text/json; charset=utf-8`
+  share one member. A selected member is sent as the only Accept value, without a weight, on every attempt and on
+  every page a paginated response fetches; the response is read by its `Content-Type` as before. With
+  `params-object` the selection is the last `<OpId>Options` member, `AcceptHeaderOverride`, and no method signature
+  changes. With `positional` each such operation gets one more overload of its method, which takes the enum as a
+  required argument after the required arguments; body-variant overloads have no such overload. An operation with a
+  single content type gets neither. Names never replace existing ones: the enum gets a numeric suffix when a model has
+  its name (`GetReportAcceptEnum2`), and so does the argument when a parameter is named `acceptHeaderOverride`
+  (`acceptHeaderOverride2`); the options member becomes `AcceptHeaderOverrideParam`.
 - Serialization. Models carry System.Text.Json attributes (`[JsonPropertyName]`, `[JsonRequired]`,
   `[JsonConverter]`) and are serialized through source-generated contracts.
   `<Package>.Utils.Json.JsonSerialization.Serialize` / `Deserialize<T>` replace `JsonConvert` with the SDK's settings;
@@ -524,6 +536,13 @@ the cancellation token, defaulted string path parameters and defaulted global pa
   `urlString`, `httpRequest`, `httpResponse`, `hookCtx`, `contentType`) collides with it (CS0136, CS0841). A model named
   `HTTPMetadata` fails generation. v1 fails the same way for `Exception`, `RetryConfig`, `HTTPMetadata`, the keywords,
   the `object` members and `cancellationToken`.
+- With `methodSignature: positional`, the overload that selects a response content type changes how some existing
+  calls compile. A `default` literal passed where the enum argument goes is ambiguous between the two overloads
+  (CS0121), and so is a literal `0` when the first optional argument is numeric; otherwise a literal `0` there selects
+  the enum overload. Name the argument (`verbose: default`) or give the value a type (`default(bool?)`). A class
+  written by hand that implements an SDK interface must add the overload (CS0535), and one compiled against an earlier
+  version of the SDK fails to load (`TypeLoadException`). Adding a second response content type to an operation adds
+  the overload, with the same effects.
 - Two models whose namespace and class name join to the same text, such as `Models.V1.Shared.Widget` and
   `Models.V1.SharedWidget`, fail generation with `JsonTypeInfo name … maps to both …` when both appear in lists, maps,
   nullable values or optional nullable properties.

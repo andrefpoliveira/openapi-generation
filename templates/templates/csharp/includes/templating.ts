@@ -31,7 +31,9 @@ registerTemplateFunc(
 
 // @ts-ignore
 function paginationTargetMethod(op: Operation): string {
-  return sanitizeMethodName(op, true);
+  return acceptHeaderOverride(op)
+    ? getInternalMethodName(op)
+    : sanitizeMethodName(op, true);
 }
 
 // @ts-ignore
@@ -496,20 +498,117 @@ function templateMethodExceptionComments(
   return comments;
 }
 
+const internalMethodNames = new Map<string, Map<string, string>>();
+
+// @ts-ignore
+function getInternalMethodName(op: Operation): string {
+  const sdk = op.OwningSDK;
+  const className = sanitizeSDKName(sdk.Type.Name);
+  let names = internalMethodNames.get(className);
+  if (!names) {
+    names = new Map<string, string>();
+    const taken = new Set<string>([
+      className,
+      "SDKConfiguration",
+      "SDKBuilder",
+      "Builder",
+      "InitHooks",
+    ]);
+    for (const o of sdk.Operations) {
+      taken.add(sanitizeMethodName(o, true));
+      if (o.Servers) {
+        taken.add(`${sanitizeClassName(o.ID)}Servers`);
+        taken.add(templateConstName("ServerMap", o.ID));
+        taken.add(templateConstName("ServerList", o.ID));
+      }
+    }
+    for (const sub of sdk.SubSDKs) {
+      if (sub.Type.Name !== "") {
+        taken.add(sanitizeFieldName(sub.FieldName));
+      }
+    }
+    for (const o of sdk.Operations) {
+      const candidate = `${sanitizeMethodName(o, false)}InternalAsync`;
+      let name = candidate;
+      for (let i = 2; taken.has(name); i++) {
+        name = `${candidate}${i}`;
+      }
+      taken.add(name);
+      names.set(o.ID, name);
+    }
+    internalMethodNames.set(className, names);
+  }
+  return names.get(op.ID)!;
+}
+
+function templateInternalMethodForwarder(
+  op: Operation,
+  args: MethodArgument[],
+  indent: number,
+): string {
+  const named = args.map(
+    (a, i) => `${a.Name}: ${a.Name}${i < args.length - 1 ? "," : ""}`,
+  );
+  const call =
+    named.length === 0
+      ? `await ${getInternalMethodName(op)}()${configureAwait()};`
+      : `await ${getInternalMethodName(op)}(\n${indentLines(
+          named,
+          1,
+        )}\n)${configureAwait()};`;
+  return indentLines(
+    ["{", indentLines([op.Response.Type ? `return ${call}` : call], 1), "}"],
+    indent,
+  );
+}
+
+function templatePositionalInternalMethodSignature(
+  op: Operation,
+  owningClassName: string,
+  indent: number,
+): string {
+  let task = "Task";
+  if (op.Response.Type) {
+    task += `<${sanitizeTypeName(op.Response.Type, "", owningClassName)}>`;
+  }
+  const params = getInternalMethodArguments(op).map((a) =>
+    templateMethodArgument(a, true),
+  );
+  return indentLines(
+    [
+      `private async ${task} ${getInternalMethodName(op)}(`,
+      ...params.map(
+        (p, i) => `${templateIndent(1)}${p}${i < params.length - 1 ? "," : ""}`,
+      ),
+      ")",
+    ],
+    indent,
+  );
+}
+
 function templateMethodDefinition(
   op: Operation,
   owningClassName: string,
   indent: number,
   isDeclaration: boolean = false,
 ): string {
-  return templateMethodSignature(
+  const args = getMethodArguments(op);
+  const signature = templateMethodSignature(
     op,
     owningClassName,
     indent,
-    getMethodArguments(op),
+    args,
     nonNullMethodParamNames(op),
     isDeclaration ? "" : "async ",
   );
+  if (isDeclaration || !acceptHeaderOverride(op)) {
+    return signature;
+  }
+
+  return `${signature}
+${templateInternalMethodForwarder(op, args, indent)}
+
+${templatePositionalInternalMethodSignature(op, owningClassName, indent)}`;
 }
 
 function templateMethodSignature(
@@ -615,21 +714,62 @@ function templateMethodOverloads(
   methodComments: CommentDef | null | undefined = getMethodComments(op),
 ): string {
   const { bodyIndex, conversions } = bodyVariantOverloadTargets(op);
-  if (conversions.length === 0) {
+  const bodyVariantOverloads =
+    conversions.length === 0
+      ? ""
+      : templateBodyVariantOverloads(
+          op,
+          owningClassName,
+          indent,
+          isDeclaration,
+          methodComments,
+          getMethodArguments(op),
+          bodyIndex,
+          conversions,
+          nonNullMethodParamNames(op),
+        );
+
+  return (
+    bodyVariantOverloads +
+    templateAcceptHeaderOverload(
+      op,
+      owningClassName,
+      indent,
+      isDeclaration,
+      methodComments,
+    )
+  );
+}
+
+function templateAcceptHeaderOverload(
+  op: Operation,
+  owningClassName: string,
+  indent: number,
+  isDeclaration: boolean,
+  methodComments: CommentDef | null | undefined,
+): string {
+  if (!acceptHeaderOverride(op)) {
     return "";
   }
-
-  return templateBodyVariantOverloads(
+  const args = insertAcceptHeaderOverrideArgument(
+    op,
+    getMethodArguments(op),
+    false,
+  );
+  const comments = templateComments(methodComments, indent, "method");
+  const signature = templateMethodSignature(
     op,
     owningClassName,
     indent,
-    isDeclaration,
-    methodComments,
-    getMethodArguments(op),
-    bodyIndex,
-    conversions,
+    args,
     nonNullMethodParamNames(op),
+    isDeclaration ? "" : "async ",
   );
+  if (isDeclaration) {
+    return `${comments}${signature};`;
+  }
+  return `${comments}${signature}
+${templateInternalMethodForwarder(op, args, indent)}`;
 }
 
 // @ts-ignore
@@ -1007,6 +1147,18 @@ function getOptionalUsageMethodParameters(
           case "server_url": {
             const url = getUsageServerUrl(local, scope);
             params.push(`serverUrl: ${url}`);
+            break;
+          }
+          case "content_type": {
+            const choice = templateAcceptHeaderOverrideUsage(
+              local.Operation,
+              scope.OpFilter,
+            );
+            if (choice) {
+              params.push(
+                `${acceptHeaderOverrideParamName(local.Operation)}: ${choice}`,
+              );
+            }
             break;
           }
         }

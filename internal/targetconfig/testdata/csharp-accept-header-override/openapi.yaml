@@ -1,0 +1,187 @@
+openapi: 3.1.0
+info:
+  title: Widgets
+  version: 0.0.1
+servers:
+  - url: https://api.example.com
+paths:
+  /widgets/{id}:
+    get:
+      operationId: getWidget
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: verbose
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Widget"
+            text/plain:
+              schema:
+                type: string
+  /widgets:
+    get:
+      operationId: listWidgets
+      parameters:
+        - name: cursor
+          in: query
+          schema:
+            type: string
+        - name: accept_header_override
+          in: query
+          schema:
+            type: string
+      x-speakeasy-pagination:
+        type: cursor
+        inputs:
+          - name: cursor
+            in: parameters
+            type: cursor
+        outputs:
+          nextCursor: $.next
+      x-speakeasy-retries:
+        strategy: backoff
+        backoff:
+          initialInterval: 10
+          maxInterval: 20
+          maxElapsedTime: 100
+          exponent: 1.5
+        statusCodes:
+          - 503
+        retryConnectionErrors: false
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WidgetPage"
+            text/csv:
+              schema:
+                type: string
+    post:
+      operationId: createWidget
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: "#/components/schemas/Widget"
+                - $ref: "#/components/schemas/Gadget"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Widget"
+            application/xml:
+              schema:
+                type: string
+  /widgets/events:
+    get:
+      operationId: streamWidgets
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Widget"
+            text/event-stream:
+              schema:
+                $ref: "#/components/schemas/WidgetEvent"
+  /widgets/single:
+    get:
+      operationId: getSingleFormat
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Widget"
+  /widgets/names:
+    get:
+      operationId: getNames
+      responses:
+        "200":
+          description: OK
+          content:
+            text/json:
+              schema:
+                $ref: "#/components/schemas/Widget"
+            text/json; charset=utf-8:
+              schema:
+                $ref: "#/components/schemas/Widget"
+            application/x-data:
+              schema:
+                type: string
+            application/x.data:
+              schema:
+                type: string
+            application/*:
+              schema:
+                type: string
+                format: binary
+            "*/*":
+              schema:
+                type: string
+                format: binary
+  /widgets/report:
+    get:
+      operationId: getReport
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GetReportAcceptEnum"
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+components:
+  schemas:
+    Widget:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+    Gadget:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+    WidgetPage:
+      type: object
+      properties:
+        next:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Widget"
+    WidgetEvent:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/Widget"
+    GetReportAcceptEnum:
+      type: object
+      properties:
+        title:
+          type: string

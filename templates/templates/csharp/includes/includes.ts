@@ -16,6 +16,7 @@ require("./models.ts");
 require("./conflicts.ts");
 require("./security.ts");
 require("./templating.ts");
+require("./acceptheader.ts");
 require("./namespaces.ts");
 require("./nuget.ts");
 require("../config.ts");

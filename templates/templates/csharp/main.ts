@@ -78,6 +78,8 @@ function getJobs(): Job[] {
   if (isCsharpV2()) {
     // @ts-ignore
     jobs.push(...getCsharpV2Jobs());
+  } else {
+    jobs.push(...getAcceptHeaderEnumJobs(getSDKTopLevelFolder()));
   }
 
   // registered sections are listed in includes/includes.ts

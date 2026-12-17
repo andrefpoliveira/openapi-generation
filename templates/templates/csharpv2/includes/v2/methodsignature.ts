@@ -33,7 +33,8 @@ type MethodSignatureMemberKind =
   | "security"
   | "serverUrl"
   | "retryConfig"
-  | "timeout";
+  | "timeout"
+  | "acceptHeaderOverride";
 
 type MethodSignatureMember = {
   Kind: MethodSignatureMemberKind;
@@ -132,48 +133,6 @@ function methodSignatureFieldDescription(field: FieldDef): string {
     field.Comments,
     getFieldFallbackDescription(field, ""),
   );
-}
-
-const internalMethodNames = new Map<string, Map<string, string>>();
-
-function getInternalMethodName(op: Operation): string {
-  const sdk = op.OwningSDK;
-  const className = sanitizeSDKName(sdk.Type.Name);
-  let names = internalMethodNames.get(className);
-  if (!names) {
-    names = new Map<string, string>();
-    const taken = new Set<string>([
-      className,
-      "SDKConfiguration",
-      "SDKBuilder",
-      "Builder",
-      "InitHooks",
-    ]);
-    for (const o of sdk.Operations) {
-      taken.add(sanitizeMethodName(o, true));
-      if (o.Servers) {
-        taken.add(`${sanitizeClassName(o.ID)}Servers`);
-        taken.add(templateConstName("ServerMap", o.ID));
-        taken.add(templateConstName("ServerList", o.ID));
-      }
-    }
-    for (const sub of sdk.SubSDKs) {
-      if (sub.Type.Name !== "") {
-        taken.add(sanitizeFieldName(sub.FieldName));
-      }
-    }
-    for (const o of sdk.Operations) {
-      const candidate = `${sanitizeMethodName(o, false)}InternalAsync`;
-      let name = candidate;
-      for (let i = 2; taken.has(name); i++) {
-        name = `${candidate}${i}`;
-      }
-      taken.add(name);
-      names.set(o.ID, name);
-    }
-    internalMethodNames.set(className, names);
-  }
-  return names.get(op.ID)!;
 }
 
 function methodSignatureProjection(
@@ -342,6 +301,18 @@ function methodSignatureProjection(
     Description: OPERATION_TIMEOUT_DESCRIPTION,
   });
 
+  const accept = acceptHeaderOverride(op);
+  if (accept) {
+    projection.Members.push({
+      Kind: "acceptHeaderOverride",
+      Field: null,
+      Name: allocateMethodSignatureName("AcceptHeaderOverride", takenMembers),
+      Type: `${acceptHeaderEnumReference(accept)}?`,
+      RequestProperty: "",
+      Description: ACCEPT_HEADER_OVERRIDE_DESCRIPTION,
+    });
+  }
+
   return projection;
 }
 
@@ -478,6 +449,14 @@ function templateMethodSignatureForwarderBody(
   if (op.Extensions.Pagination && hasPaginationURL(op)) {
     internalArgs.push("urlOverride: null");
   }
+  const acceptMember = projection.Members.find(
+    (m) => m.Kind === "acceptHeaderOverride",
+  );
+  if (acceptMember) {
+    internalArgs.push(
+      `${acceptHeaderOverrideParamName(op)}: options?.${acceptMember.Name}`,
+    );
+  }
   internalArgs.push("timeout: options?.Timeout");
   internalArgs.push("cancellationToken: cancellationToken");
 
@@ -502,7 +481,7 @@ function templateInternalMethodSignature(
       projection.OwningClassName,
     )}>`;
   }
-  const params = getMethodArguments(op)
+  const params = getInternalMethodArguments(op)
     .filter((a) => a.Name !== "cancellationToken")
     .map((a) => `${a.Type}${a.Optional ? "?" : ""} ${a.Name}`);
   params.push("global::System.Threading.CancellationToken cancellationToken");
@@ -571,7 +550,7 @@ registerTemplateFunc(
 
 // @ts-ignore
 function paginationTargetMethod(op: Operation): string {
-  if (!isMethodSignatureParamsObject()) {
+  if (!isMethodSignatureParamsObject() && !acceptHeaderOverride(op)) {
     return sanitizeMethodName(op, true);
   }
   return getInternalMethodName(op);
@@ -810,6 +789,19 @@ function templateUsageMethodParametersV2(
           members.push(
             `RetryConfig = ${extraParam.replace(/^retryConfig:\s*/, "")},`,
           );
+        }
+        break;
+      case "acceptHeaderOverride":
+        for (const scope of local.Scopes ?? []) {
+          if (!scope.IsGlobal && scope.Feature.toString() == "content_type") {
+            const choice = templateAcceptHeaderOverrideUsage(
+              op,
+              scope.OpFilter,
+            );
+            if (choice) {
+              members.push(`${member.Name} = ${choice},`);
+            }
+          }
         }
         break;
     }

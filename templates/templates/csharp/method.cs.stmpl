@@ -86,7 +86,7 @@
             {{templateApplyHeaders .Local}}
             {{- end}}
 
-            if (!httpRequest.Headers.Contains("Accept"))
+            {{templateAcceptHeaderSelection .Local 3}}if (!httpRequest.Headers.Contains("Accept"))
             {
                 httpRequest.Headers.Add("Accept", "{{ .Local.GetAcceptTypes | join ", " }}");
             }
@@ -381,7 +381,7 @@
             {{templateApplyHeaders .Local}}
             {{- end}}
 
-            if (!httpRequest.Headers.Contains("Accept"))
+            {{templateAcceptHeaderSelection .Local 3}}if (!httpRequest.Headers.Contains("Accept"))
             {
                 httpRequest.Headers.Add("Accept", "{{ .Local.GetAcceptTypes | join ", " }}");
             }

@@ -1,0 +1,22 @@
+#nullable enable
+namespace {{.Local.Namespace}}
+{
+{{- if not isCsharpV2}}
+    using Newtonsoft.Json;
+    using System;
+{{end}}
+    /// <summary>
+    /// The response content types of the <c>{{.Local.MethodName}}</c> method that can be requested through the Accept header.
+    /// </summary>
+    public enum {{.Local.Name}}
+    {
+    {{- range .Local.Choices}}
+      {{- if not isCsharpV2}}
+        {{templateJsonPropertyAttribute .Value}}
+      {{- end}}
+        {{.Name}},
+    {{- end}}
+    }
+
+{{templateString "enum-extension.cs.stmpl" .Local.Extension}}
+}

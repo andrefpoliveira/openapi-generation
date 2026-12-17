@@ -375,6 +375,11 @@ function templatePaginationCall(op: Operation): string {
     nextMethodArguments.push("urlOverride: nextURL");
   }
 
+  if (acceptHeaderOverride(op)) {
+    const acceptName = acceptHeaderOverrideParamName(op);
+    nextMethodArguments.push(`${acceptName}: ${acceptName}`);
+  }
+
   if (isCsharpV2()) {
     nextMethodArguments.push("timeout: timeout");
   }

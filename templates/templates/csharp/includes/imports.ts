@@ -348,6 +348,11 @@ function templateSDKImports(sdk: SDK, main: boolean): string {
       imports = getTypeImports(imports, op.Security.Type, "", false);
     }
 
+    const accept = acceptHeaderOverride(op);
+    if (accept) {
+      imports = addImport(imports, accept.Namespace, false);
+    }
+
     if (op.Response.Type) {
       imports = getTypeImports(imports, op.Response.Type, "", false);
     }

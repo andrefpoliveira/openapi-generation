@@ -1,6 +1,7 @@
 //@ts-ignore
 const supportedFeatures = {
   core: "3.15.36",
+  acceptHeaders: "0.1.0",
   getRequestBodies: "2.81.1",
   flattening: "2.81.3",
   methodArguments: "0.2.1",
@@ -131,7 +132,6 @@ function isTestSkipped(test: string): boolean {
     "request-bodies-put-bytes-streaming",
     "request-bodies-file-upload-extract-content-type",
     "request-bodies-form-encoded-string-array",
-    "response-bodies-accept-header-override",
     "response-bodies-multiline-string",
     "servers-override-global-server-url",
     "servers-override-operation-server-url",

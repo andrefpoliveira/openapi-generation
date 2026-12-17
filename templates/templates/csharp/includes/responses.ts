@@ -389,10 +389,9 @@ return response;`;
   }
 
   if (op.Response.Type.Type == "union") {
-    return `${getResponseUnionName(
-      op.Response.Type,
-      content,
-    )}(${bodyAccessor()});`;
+    return `${
+      isAcceptHeaderOverrideEnabled() ? "return " : ""
+    }${getResponseUnionName(op.Response.Type, content)}(${bodyAccessor()});`;
   }
 
   return `return ${bodyAccessor()};`;

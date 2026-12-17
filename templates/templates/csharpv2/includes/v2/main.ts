@@ -37,5 +37,6 @@ function getCsharpV2Jobs(): Job[] {
     ...getJsonContextJobs(registrations),
     ...getJsonOptionsJobs(),
     ...getMethodOptionsJobs(),
+    ...getAcceptHeaderEnumJobs(getModelsTopLevelFolder()),
   ];
 }

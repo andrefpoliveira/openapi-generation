@@ -267,6 +267,25 @@ declare global {
     operation: Operation,
     indent: number,
   ): string;
+  function getInternalMethodName(op: Operation): string;
+  function getInternalMethodArguments(op: Operation): MethodArgument[];
+
+  // acceptheader.ts (csharp v1)
+  type AcceptHeaderOverride = {
+    EnumName: string;
+    Namespace: string;
+    MethodName: string;
+    Choices: { Name: string; Value: string }[];
+  };
+  const ACCEPT_HEADER_OVERRIDE_DESCRIPTION: string;
+  function acceptHeaderOverride(op: Operation): AcceptHeaderOverride | null;
+  function acceptHeaderEnumReference(accept: AcceptHeaderOverride): string;
+  function acceptHeaderOverrideParamName(op: Operation): string;
+  function templateAcceptHeaderOverrideUsage(
+    op: Operation,
+    contentType: string,
+  ): string;
+  function getAcceptHeaderEnumJobs(modelsRoot: string): Job[];
   function templateCommentElement(
     tag: "summary" | "remarks" | "param" | "exception" | "returns",
     attribute: string | null,
