@@ -359,6 +359,13 @@ func (r *Resolver) incrementDuplicateNames(ctx context.Context, typeDefs ast.Typ
 	}
 }
 
+// hasLabels excludes generated components such as HTTPMetadata, which have no
+// reference name frame to collect labels from.
+func (r *Resolver) hasLabels(t *ast.TypeDef) bool {
+	_, cached := r.labelsCache[t]
+	return cached || !t.IsComponent || t.ContextStack.FindLastFrameOfType(ast.ContextTypeRefName) != nil
+}
+
 func (r *Resolver) warnQualifiedNameCollision(ctx context.Context, typeDefs ast.TypeDefs, originalNames []string) {
 	if !r.subsystem.Config.Generation.NameResolutionAtLeastQualified() {
 		return
@@ -369,6 +376,9 @@ func (r *Resolver) warnQualifiedNameCollision(ctx context.Context, typeDefs ast.
 	renamed := false
 	hasQualifiedInline := false
 	for i, t := range typeDefs {
+		if !r.hasLabels(t) {
+			continue
+		}
 		labels := r.getOrCollectLabels(t)
 		if !labels.qualifiedInline {
 			continue
@@ -382,7 +392,7 @@ func (r *Resolver) warnQualifiedNameCollision(ctx context.Context, typeDefs ast.
 	}
 	if !renamed && hasQualifiedInline {
 		for i, t := range typeDefs {
-			if !t.IsComponent || SameClassName(t.Name, originalNames[i]) {
+			if !t.IsComponent || SameClassName(t.Name, originalNames[i]) || !r.hasLabels(t) {
 				continue
 			}
 			if slices.ContainsFunc(r.getOrCollectLabels(t).Selected, func(l *LabelWithSource) bool {

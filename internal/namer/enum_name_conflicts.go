@@ -120,7 +120,7 @@ func (r *Resolver) ResolveEnumDeclarationCollisions(ctx context.Context, buckete
 			pkg.files[sanitizer.SanitizeFileName(name)] = true
 			reserve(t)
 			renamed[t] = true
-			if qualified {
+			if qualified && r.hasLabels(t) {
 				r.getOrCollectLabels(t).selectDuplicateLabel(strconv.Itoa(suffix), labelSource("duplicate_count"))
 			}
 		}
