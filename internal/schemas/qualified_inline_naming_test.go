@@ -7,8 +7,11 @@ import (
 	"unicode"
 
 	"github.com/speakeasy-api/openapi-generation/v2/internal/ast"
+	"github.com/speakeasy-api/openapi-generation/v2/internal/buckettypes"
+	"github.com/speakeasy-api/openapi-generation/v2/internal/casing"
 	"github.com/speakeasy-api/openapi-generation/v2/internal/configuration"
 	"github.com/speakeasy-api/openapi-generation/v2/internal/namer"
+	"github.com/speakeasy-api/openapi-generation/v2/internal/sanitization"
 	"github.com/speakeasy-api/openapi-generation/v2/internal/testutils"
 	"github.com/speakeasy-api/openapi-generation/v2/pkg/logging"
 	config "github.com/speakeasy-api/sdk-gen-config"
@@ -263,9 +266,31 @@ func resolveNamingWalks(t *testing.T, yaml string, mode config.NameResolutionMod
 	require.NoError(t, err)
 	resolver.ResolveNames(ctx, common.Subsystem.Register, testImportConfig(), keepOrder, false)
 
+	common.Subsystem.Sanitizer = goModelSanitizer{}
+	bucketedTypes, operationServers := buckettypes.New(common.Subsystem).BucketTypes(ctx, &ast.AST{MainSDK: &ast.SDK{AdditionalTypes: result.roots}})
+	resolver.ResolveEnumDeclarationCollisions(ctx, bucketedTypes, operationServers)
+
 	result.all = common.Subsystem.Register.AllTypes()
 	result.warnings = warningLogger.GetWarnings()
 	return result
+}
+
+type goModelSanitizer struct{}
+
+func (goModelSanitizer) SanitizeFileName(name string) string {
+	return strings.ToLower(sanitization.SanitizeFile(name, ""))
+}
+
+func (goModelSanitizer) SanitizeClassName(name string) string {
+	return casing.New().ToGoPascal(sanitization.SanitizeName(name))
+}
+
+func (goModelSanitizer) SanitizeOutputLocation(location string) string {
+	return location
+}
+
+func (goModelSanitizer) GetEnumNames(*ast.TypeDef) []string {
+	return nil
 }
 
 func propertyType(t *testing.T, owner *ast.TypeDef, originalName string) *ast.TypeDef {

@@ -431,7 +431,7 @@ func (r *Resolver) warnQualifiedNameCollision(ctx context.Context, typeDefs ast.
 	}
 
 	logging.LogWarning(ctx, "validation warning", errors.NewValidationWarning(fmt.Sprintf(
-		"%d schemas resolve to the same type name under qualified name resolution and are renamed to tell them apart, so their names change when colliding schemas are added or removed: %s. To keep generated names stable, set `title` on the most recently added inline schema or `x-speakeasy-name-override` on the most recently added component",
+		"%d schemas resolve to conflicting declarations under qualified name resolution and are renamed to tell them apart, so their names change when colliding schemas are added or removed: %s. To keep generated names stable, set `title` on the most recently added inline schema or `x-speakeasy-name-override` on the most recently added component",
 		len(schemas), strings.Join(schemas, ", "),
 	), node, nil))
 }
