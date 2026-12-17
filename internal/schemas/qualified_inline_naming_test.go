@@ -20,49 +20,6 @@ import (
 	"go.uber.org/zap/zapcore"
 )
 
-// This file covers the `qualified` name resolution mode (config.NameResolutionQualified,
-// one rung above `shortest` on the nameResolution ladder): an inline schema (i.e. not
-// a $ref and containing no title or x-speakeasy-name-override) is named after its property
-// path from the nearest enclosing named schema, e.g.: Order.settings.level -> OrderSettingsLevel.
-// The path prefix is applied even without a conflict, so names stay stable as the spec grows.
-//
-// Scenario matrix:
-//
-//	prefixed under `qualified`:
-//	  S1  enum property of a component                  Order.status          -> OrderStatus
-//	  S2  inline object property of a component         Order.settings      -> OrderSettings
-//	  S3  nested inline property (full chain)           Order.settings.level -> OrderSettingsLevel
-//	  S4  inline object in array items of a property    Order.tags[]        -> OrderTags
-//	  S5  inline object in additionalProperties         Order.attributes{}  -> OrderAttributes
-//	  S6  oneOf union named after a property            Unioned.choice            -> UnionedChoice
-//	  S7  conflicting property names across components  Order.status / Account.status
-//	      (same final names as the reactive strategy, no double prefix)
-//
-//	never prefixed:
-//	  S8  $ref properties (named components)            Order.file -> FileContent
-//	  S9  title-named inline schemas                    TitledParent.status (title: CustomStatus)
-//	  S10 x-speakeasy-name-override inline schemas      OverriddenParent.status (-> RenamedStatus)
-//	  S11 redundant prefix (name already starts with    Redundant.redundantStatus -> RedundantStatus
-//	      the parent component name)
-//	  S12 inline schemas without a component ancestor   operation requestBody/response/parameter
-//	      (no refName frame; covered by the pre-seeded operation stack test below)
-//
-//	rooted at the nearest explicit name:
-//	  S13 children of titled/overridden inline objects  TitledParent.settings(title: Preferences).tier
-//	      -> PreferencesTier (the explicit name, not the component, is the root;
-//	      also without a component ancestor, e.g. a titled operation request body)
-//
-// S14 covers structurally identical inline schemas shared by several parents:
-// under qualified they split into per-parent prefixed types instead of merging
-// into one bare-named rename-prone type (decision: stability over dedup; see
-// TestQualifiedInlineNaming_StructuralDeduplication).
-//
-// S15 is a prerequisite guard, not a naming scenario: qualified prefixing must
-// never run without the `shortest` label machinery it builds on. When the
-// toggle was a standalone boolean this needed a runtime test (flag on, Feb 2025
-// fixes off -> inert); as a mode it is structural — `qualified` ranks above
-// `shortest` on the ladder, so the combination cannot be configured. Reduced to
-// the ladder assertion in TestQualifiedInlineNaming_ModeLadder.
 const qualifiedInlineNamingSchemasYAML = `Root:
   type: object
   properties:
@@ -372,71 +329,52 @@ func normalizeTestName(name string) string {
 func TestQualifiedInlineNaming(t *testing.T) {
 	names := runQualifiedInlineNamingSpec(t, config.NameResolutionQualified)
 
-	// S1: enum property of a component
-	assert.True(t, names["orderstatus"], "S1: Order.status should be prefixed, got names: %v", names)
-	assert.False(t, names["status"], "S1: bare 'status' should no longer exist")
+	assert.True(t, names["orderstatus"], "Order.status should be prefixed, got names: %v", names)
+	assert.False(t, names["status"], "bare 'status' should no longer exist")
 
-	// S2: inline object property of a component
-	assert.True(t, names["ordersettings"], "S2: Order.settings should be prefixed")
-	assert.False(t, names["settings"], "S2: bare 'settings' should no longer exist")
+	assert.True(t, names["ordersettings"], "Order.settings should be prefixed")
+	assert.False(t, names["settings"], "bare 'settings' should no longer exist")
 
-	// S3: nested inline property carries the full chain
-	assert.True(t, names["ordersettingslevel"], "S3: Order.settings.level should carry the full chain")
-	assert.False(t, names["level"], "S3: bare 'level' should no longer exist")
+	assert.True(t, names["ordersettingslevel"], "Order.settings.level should carry the full chain")
+	assert.False(t, names["level"], "bare 'level' should no longer exist")
 
-	// S4: inline object in array items of a component property (items are singularized)
-	assert.True(t, names["ordertag"], "S4: Order.tags items should be prefixed")
-	assert.False(t, names["tag"], "S4: bare 'tag' should no longer exist")
+	assert.True(t, names["ordertag"], "Order.tags items should be prefixed")
+	assert.False(t, names["tag"], "bare 'tag' should no longer exist")
 
-	// S5: inline object in additionalProperties of a component property
-	assert.True(t, names["orderattributes"], "S5: Order.attributes values should be prefixed")
-	assert.False(t, names["attributes"], "S5: bare 'attributes' should no longer exist")
+	assert.True(t, names["orderattributes"], "Order.attributes values should be prefixed")
+	assert.False(t, names["attributes"], "bare 'attributes' should no longer exist")
 
-	// S6: oneOf union named after a property; the variant named after the union
-	// ("ChoiceUnion" today) follows the union's new name
-	assert.True(t, names["unionedchoice"], "S6: Unioned.choice union should be prefixed")
-	assert.False(t, names["choice"], "S6: bare 'choice' should no longer exist")
-	assert.False(t, names["choiceunion"], "S6: union-derived variant names follow the prefixed union name")
+	assert.True(t, names["unionedchoice"], "Unioned.choice union should be prefixed")
+	assert.False(t, names["choice"], "bare 'choice' should no longer exist")
+	assert.False(t, names["choiceunion"], "union-derived variant names follow the prefixed union name")
 
-	// S7: names for conflicting properties match what the reactive strategy
-	// would have produced once the conflict appeared
-	assert.True(t, names["accountstatus"], "S7: Account.status should be prefixed")
-	assert.False(t, names["orderorderstatus"], "S7: no double prefixing")
+	assert.True(t, names["accountstatus"], "Account.status should be prefixed")
+	assert.False(t, names["orderorderstatus"], "no double prefixing")
 
-	// S8: $ref properties keep their component name
-	assert.True(t, names["filecontent"], "S8: referenced components keep their name")
-	assert.False(t, names["orderfilecontent"], "S8: referenced components are never prefixed")
-	assert.False(t, names["orderfile"], "S8: referenced components are never prefixed")
+	assert.True(t, names["filecontent"], "referenced components keep their name")
+	assert.False(t, names["orderfilecontent"], "referenced components are never prefixed")
+	assert.False(t, names["orderfile"], "referenced components are never prefixed")
 
-	// S9: explicit titles are respected as-is
-	assert.True(t, names["customstatus"], "S9: title-named schemas keep their title")
-	assert.False(t, names["titledparentcustomstatus"], "S9: title-named schemas are not prefixed")
+	assert.True(t, names["customstatus"], "title-named schemas keep their title")
+	assert.False(t, names["titledparentcustomstatus"], "title-named schemas are not prefixed")
 
-	// S10: x-speakeasy-name-override is respected as-is
-	assert.True(t, names["renamedstatus"], "S10: overridden schemas keep their override")
-	assert.False(t, names["overriddenparentrenamedstatus"], "S10: overridden schemas are not prefixed")
+	assert.True(t, names["renamedstatus"], "overridden schemas keep their override")
+	assert.False(t, names["overriddenparentrenamedstatus"], "overridden schemas are not prefixed")
 
-	// S13: a titled/overridden inline object becomes the naming root for its
-	// own unnamed children — the nearest enclosing named schema, not the
-	// component further up
-	assert.True(t, names["preferences"], "S13: titled inline object keeps its title")
-	assert.True(t, names["preferencestier"], "S13: child of titled object is rooted at the title")
-	assert.False(t, names["titledparentsettingstier"], "S13: component chain must not bypass the titled root")
-	assert.True(t, names["renamedconfig"], "S13: overridden inline object keeps its override")
-	assert.True(t, names["renamedconfigdepth"], "S13: child of overridden object is rooted at the override")
-	assert.False(t, names["overriddenparentconfigdepth"], "S13: component chain must not bypass the overridden root")
+	assert.True(t, names["preferences"], "titled inline object keeps its title")
+	assert.True(t, names["preferencestier"], "child of titled object is rooted at the title")
+	assert.False(t, names["titledparentsettingstier"], "component chain must not bypass the titled root")
+	assert.True(t, names["renamedconfig"], "overridden inline object keeps its override")
+	assert.True(t, names["renamedconfigdepth"], "child of overridden object is rooted at the override")
+	assert.False(t, names["overriddenparentconfigdepth"], "component chain must not bypass the overridden root")
 
-	// S11: no redundant prefix when the name already starts with the parent name
-	assert.True(t, names["redundantstatus"], "S11: already-parent-prefixed property keeps its name")
-	assert.False(t, names["redundantredundantstatus"], "S11: no doubled parent prefix")
+	assert.True(t, names["redundantstatus"], "already-parent-prefixed property keeps its name")
+	assert.False(t, names["redundantredundantstatus"], "no doubled parent prefix")
 
-	// S11 nested: the redundant component element is stripped, not the whole
-	// chain — children of an already-parent-prefixed object stay qualified
-	assert.True(t, names["redundantsettingsinner"], "S11: nested chain keeps qualification after stripping the redundant prefix")
-	assert.False(t, names["inner"], "S11: bare leaf name must not survive")
-	assert.False(t, names["redundantredundantsettingsinner"], "S11: no doubled parent prefix in nested chains")
+	assert.True(t, names["redundantsettingsinner"], "nested chain keeps qualification after stripping the redundant prefix")
+	assert.False(t, names["inner"], "bare leaf name must not survive")
+	assert.False(t, names["redundantredundantsettingsinner"], "no doubled parent prefix in nested chains")
 
-	// Parent components themselves are never renamed
 	for _, parent := range []string{"order", "account", "titledparent", "overriddenparent", "redundant", "unioned"} {
 		assert.True(t, names[parent], "parent component %q should keep its name", parent)
 	}
@@ -466,7 +404,7 @@ func TestQualifiedInlineNaming_ShortestBaseline(t *testing.T) {
 	assert.True(t, names["filecontent"])
 }
 
-// S12: inline schemas without a component ancestor (operation requestBody,
+// Inline schemas without a component ancestor (operation requestBody,
 // response body, parameter payloads) are untouched by the qualified mode.
 // Simulated by pre-seeding the context stack with operation/requestBody frames,
 // which is the stack shape those walks produce — no refName frame is present.
@@ -490,7 +428,7 @@ func TestQualifiedInlineNaming_NoComponentAncestor(t *testing.T) {
 	assert.True(t, names["status"], "operation-scoped inline schemas are untouched by the qualified mode, got names: %v", names)
 }
 
-// S13 without a component ancestor: a titled operation request body is the
+// A titled operation request body is the
 // nearest named schema for its own inline properties.
 func TestQualifiedInlineNaming_TitledOperationBody(t *testing.T) {
 	const schemasYAML = `Payload:
@@ -514,8 +452,8 @@ func TestQualifiedInlineNaming_TitledOperationBody(t *testing.T) {
 	assert.False(t, names["tier"], "unexpected bare name, got names: %v", names)
 }
 
-// S14: structurally identical inline schemas shared by several parents split
-// into per-parent types under qualified (decision: stability over dedup).
+// Structurally identical inline schemas shared by several parents split
+// into per-parent types under qualified.
 // Registration IDs include the parent refName frame, so the split needs no
 // extra suppression; this locks that behavior in.
 func TestQualifiedInlineNaming_StructuralDeduplication(t *testing.T) {
@@ -1055,7 +993,7 @@ FooBar1:
 	}
 }
 
-// S15: qualified builds on the shortest-mode label machinery; the mode ladder
+// Qualified builds on the shortest-mode label machinery; the mode ladder
 // makes the prerequisite structural — qualified always implies shortest.
 func TestQualifiedInlineNaming_ModeLadder(t *testing.T) {
 	assert.True(t, config.NameResolutionQualified.AtLeast(config.NameResolutionShortest))
