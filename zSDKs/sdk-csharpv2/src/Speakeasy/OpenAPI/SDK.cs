@@ -2926,6 +2926,7 @@ namespace Speakeasy.OpenAPI
             if (body == null) throw new global::System.ArgumentNullException(nameof(body));
             return await ChatInternalAsync(
                 request: body,
+                acceptHeaderOverride: options?.AcceptHeaderOverride,
                 timeout: options?.Timeout,
                 cancellationToken: cancellationToken
             )
@@ -2934,6 +2935,7 @@ namespace Speakeasy.OpenAPI
 
         private async Task<global::Speakeasy.OpenAPI.Models.ChatResponse> ChatInternalAsync(
             global::Speakeasy.OpenAPI.Models.ChatRequest request,
+            global::Speakeasy.OpenAPI.Models.ChatAcceptEnum? acceptHeaderOverride,
             global::System.TimeSpan? timeout,
             global::System.Threading.CancellationToken cancellationToken
         )
@@ -2945,7 +2947,12 @@ namespace Speakeasy.OpenAPI
             var httpRequest = new global::System.Net.Http.HttpRequestMessage(global::System.Net.Http.HttpMethod.Post, urlString);
             httpRequest.Headers.Add("user-agent", SDKConfiguration.UserAgent);
 
-            if (!httpRequest.Headers.Contains("Accept"))
+            if (acceptHeaderOverride != null)
+            {
+                httpRequest.Headers.Remove("Accept");
+                httpRequest.Headers.Add("Accept", global::Speakeasy.OpenAPI.Models.ChatAcceptEnumExtension.Value(acceptHeaderOverride.Value));
+            }
+            else if (!httpRequest.Headers.Contains("Accept"))
             {
                 httpRequest.Headers.Add("Accept", "application/json;q=1, text/event-stream;q=0");
             }
@@ -4507,6 +4514,7 @@ namespace Speakeasy.OpenAPI
             if (body == null) throw new global::System.ArgumentNullException(nameof(body));
             return await RenderAssetInternalAsync(
                 request: body,
+                acceptHeaderOverride: options?.AcceptHeaderOverride,
                 timeout: options?.Timeout,
                 cancellationToken: cancellationToken
             )
@@ -4515,6 +4523,7 @@ namespace Speakeasy.OpenAPI
 
         private async Task<global::Speakeasy.OpenAPI.Models.RenderAssetResponse> RenderAssetInternalAsync(
             global::Speakeasy.OpenAPI.Models.RenderAssetRequest request,
+            global::Speakeasy.OpenAPI.Models.RenderAssetAcceptEnum? acceptHeaderOverride,
             global::System.TimeSpan? timeout,
             global::System.Threading.CancellationToken cancellationToken
         )
@@ -4526,7 +4535,12 @@ namespace Speakeasy.OpenAPI
             var httpRequest = new global::System.Net.Http.HttpRequestMessage(global::System.Net.Http.HttpMethod.Post, urlString);
             httpRequest.Headers.Add("user-agent", SDKConfiguration.UserAgent);
 
-            if (!httpRequest.Headers.Contains("Accept"))
+            if (acceptHeaderOverride != null)
+            {
+                httpRequest.Headers.Remove("Accept");
+                httpRequest.Headers.Add("Accept", global::Speakeasy.OpenAPI.Models.RenderAssetAcceptEnumExtension.Value(acceptHeaderOverride.Value));
+            }
+            else if (!httpRequest.Headers.Contains("Accept"))
             {
                 httpRequest.Headers.Add("Accept", "application/json;q=1, text/event-stream;q=0");
             }
@@ -4673,6 +4687,7 @@ namespace Speakeasy.OpenAPI
             }
             return await GetAssetInternalAsync(
                 request: request,
+                acceptHeaderOverride: options?.AcceptHeaderOverride,
                 timeout: options?.Timeout,
                 cancellationToken: cancellationToken
             )
@@ -4681,6 +4696,7 @@ namespace Speakeasy.OpenAPI
 
         private async Task<global::Speakeasy.OpenAPI.Models.GetAssetResponse> GetAssetInternalAsync(
             global::Speakeasy.OpenAPI.Models.GetAssetRequest request,
+            global::Speakeasy.OpenAPI.Models.GetAssetAcceptEnum? acceptHeaderOverride,
             global::System.TimeSpan? timeout,
             global::System.Threading.CancellationToken cancellationToken
         )
@@ -4697,7 +4713,12 @@ namespace Speakeasy.OpenAPI
             var httpRequest = new global::System.Net.Http.HttpRequestMessage(global::System.Net.Http.HttpMethod.Get, urlString);
             httpRequest.Headers.Add("user-agent", SDKConfiguration.UserAgent);
 
-            if (!httpRequest.Headers.Contains("Accept"))
+            if (acceptHeaderOverride != null)
+            {
+                httpRequest.Headers.Remove("Accept");
+                httpRequest.Headers.Add("Accept", global::Speakeasy.OpenAPI.Models.GetAssetAcceptEnumExtension.Value(acceptHeaderOverride.Value));
+            }
+            else if (!httpRequest.Headers.Contains("Accept"))
             {
                 httpRequest.Headers.Add("Accept", "application/json;q=1, text/event-stream;q=0");
             }

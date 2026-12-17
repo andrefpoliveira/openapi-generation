@@ -224,9 +224,11 @@ from v1 to v2 is a breaking change.
 | `fixFlags`                               | each flag `true` for new SDKs                             | fixed: `spreadAdditionalProperties`, `parseDecimalStringsInvariant`, `skipAfterSuccessHookOnError` and `errorOnStreamEndBeforeSentinel` are always `true` |
 | `preserveUnknownFields`                  | —                                                         | new, default `false`: undeclared JSON fields kept in an `UnknownFields` dictionary      |
 | `methodSignature`                        | —                                                         | new, `params-object` (default) or `positional`: see Method signatures under Public API  |
+| `acceptHeaderOverloads`                  | default `true` for new SDKs                               | not a key: always on, see Response content type selection under Public API              |
 | `forwardCompatibleUnionsByDefault: true` | rewritten to `tagged-and-untagged`                        | kept as `true`, same behaviour                                                          |
 
-The keys marked fixed come from `getFixedConfig` in [`config.ts`](config.ts); `getConfigFields` also drops `fixes`.
+The keys marked fixed come from `getFixedConfig` in [`config.ts`](config.ts); `getConfigFields` also drops `fixes`
+and `acceptHeaderOverloads`.
 Fixed keys are not listed in a new `gen.yaml` or in the configuration documentation. A fixed key set to another value
 logs one warning (`csharp: unionStrategy "left-to-right" is not supported with templateVersion: v2. Using
 "populated-fields".`); generation uses the fixed value and saves `gen.yaml` without the key. Every other `csharp` key
@@ -319,7 +321,8 @@ wrong parameters.
   every page a paginated response fetches; the response is read by its `Content-Type` as before. With
   `params-object` the selection is the last `<OpId>Options` member, `AcceptHeaderOverride`, and no method signature
   changes. With `positional` each such operation gets one more overload of its method, which takes the enum as a
-  required argument after the required arguments; body-variant overloads have no such overload. An operation with a
+  required argument after the required arguments; body-variant overloads have no such overload. v1 generates the same
+  enum and overload with `acceptHeaderOverloads: true`. An operation with a
   single content type gets neither. Names never replace existing ones: the enum gets a numeric suffix when a model has
   its name (`GetReportAcceptEnum2`), and so does the argument when a parameter is named `acceptHeaderOverride`
   (`acceptHeaderOverride2`); the options member becomes `AcceptHeaderOverrideParam`.
@@ -537,9 +540,9 @@ the cancellation token, defaulted string path parameters and defaulted global pa
   `HTTPMetadata` fails generation. v1 fails the same way for `Exception`, `RetryConfig`, `HTTPMetadata`, the keywords,
   the `object` members and `cancellationToken`.
 - With `methodSignature: positional`, the overload that selects a response content type changes how some existing
-  calls compile. A `default` literal passed where the enum argument goes is ambiguous between the two overloads
-  (CS0121), and so is a literal `0` when the first optional argument is numeric; otherwise a literal `0` there selects
-  the enum overload. Name the argument (`verbose: default`) or give the value a type (`default(bool?)`). A class
+  calls compile. A `default` literal passed as the first optional argument is ambiguous between the two overloads
+  (CS0121), and so is a literal `0` when that argument is numeric or an enum; for other argument types a literal `0`
+  selects the enum overload. Name the argument (`verbose: default`, `limit: 0`) to call the original method. A class
   written by hand that implements an SDK interface must add the overload (CS0535), and one compiled against an earlier
   version of the SDK fails to load (`TypeLoadException`). Adding a second response content type to an operation adds
   the overload, with the same effects.

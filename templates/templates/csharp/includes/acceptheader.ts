@@ -17,7 +17,7 @@ const ACCEPT_HEADER_OVERLOAD_DESCRIPTION = `${ACCEPT_HEADER_OVERRIDE_DESCRIPTION
 
 // @ts-ignore
 function isAcceptHeaderOverrideEnabled(): boolean {
-  return isCsharpV2();
+  return isCsharpV2() || context.Global.Config.AcceptHeaderOverloads === true;
 }
 
 function acceptHeaderMediaType(acceptType: string): string {

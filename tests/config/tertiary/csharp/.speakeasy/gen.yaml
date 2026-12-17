@@ -46,3 +46,4 @@ csharp:
   defaultErrorName: SDKException
   useNodatime: true
   partialTypes: true
+  acceptHeaderOverloads: false

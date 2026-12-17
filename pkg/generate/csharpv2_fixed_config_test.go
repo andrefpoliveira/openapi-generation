@@ -100,6 +100,26 @@ func TestCsharpV2FixedConfigKeysAreNotConfigFields(t *testing.T) {
 	}
 }
 
+func TestCsharpAcceptHeaderOverloadsIsAV1ConfigField(t *testing.T) {
+	t.Parallel()
+
+	isField := func(field config.SDKGenConfigField) bool { return field.Name == "acceptHeaderOverloads" }
+
+	for _, newSDK := range []bool{true, false} {
+		defaults, err := GetLanguageConfigDefaults("csharp", newSDK)
+		require.NoError(t, err)
+		assert.Equal(t, newSDK, defaults.Cfg["acceptHeaderOverloads"], "newSDK=%t", newSDK)
+
+		fields, err := templates.GetLanguageConfigFields(types.NewTargetFromTemplate("csharpv2"), newSDK)
+		require.NoError(t, err)
+		assert.False(t, slices.ContainsFunc(fields, isField), "newSDK=%t", newSDK)
+
+		defaults, err = GetLanguageConfigDefaults("csharpv2", newSDK)
+		require.NoError(t, err)
+		assert.NotContains(t, defaults.Cfg, "acceptHeaderOverloads", "newSDK=%t", newSDK)
+	}
+}
+
 func TestCsharpV2FixesEveryV1FixFlag(t *testing.T) {
 	t.Parallel()
 

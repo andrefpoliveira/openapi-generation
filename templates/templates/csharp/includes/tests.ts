@@ -547,6 +547,10 @@ function isTestIncompatibleWithConfig(test: Test): string | null {
     return "params-object sends no request body for a null optional body";
   }
 
+  if (isAcceptHeaderOverrideTestUnsupported(test)) {
+    return "acceptHeaderOverloads is disabled";
+  }
+
   return null;
 }
 

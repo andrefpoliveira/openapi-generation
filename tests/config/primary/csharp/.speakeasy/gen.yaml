@@ -56,3 +56,4 @@ csharp:
   useNodatime: false
   unionImplicitConversions: true
   bodyVariantOverloads: true
+  acceptHeaderOverloads: true

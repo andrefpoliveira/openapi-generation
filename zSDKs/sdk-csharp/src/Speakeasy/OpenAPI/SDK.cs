@@ -325,6 +325,21 @@ namespace Speakeasy.OpenAPI
             CancellationToken? cancellationToken = null
         );
 
+        /// <param name="request">Description not available.</param>
+        /// <param name="acceptHeaderOverride">The response content type to request. It is sent as the only Accept header value, in place of the default list of every response content type of the operation.</param>
+        /// <param name="cancellationToken">An optional cancellation token to signal when the operation should be aborted.</param>
+        /// <returns>An awaitable task that returns a <see cref="ChatResponse"/> response envelope when completed.</returns>
+        /// <exception cref="ArgumentNullException">The required parameter <paramref name="request"/> is null.</exception>
+        /// <exception cref="OperationCanceledException">The operation was aborted via the provided cancellation token.</exception>
+        /// <exception cref="HttpRequestException">The HTTP request failed due to network issues.</exception>
+        /// <exception cref="ResponseValidationException">The response body could not be deserialized.</exception>
+        /// <exception cref="SDKException">Default API Exception. Thrown when the API returns a 4XX or 5XX response.</exception>
+        public Task<ChatResponse> ChatAsync(
+            ChatRequest request,
+            ChatAcceptEnum acceptHeaderOverride,
+            CancellationToken? cancellationToken = null
+        );
+
         /// <param name="cancellationToken">An optional cancellation token to signal when the operation should be aborted.</param>
         /// <returns>An awaitable task that returns a <see cref="GetBinaryDefaultResponseResponse"/> response envelope when completed.</returns>
         /// <exception cref="OperationCanceledException">The operation was aborted via the provided cancellation token.</exception>
@@ -493,6 +508,27 @@ namespace Speakeasy.OpenAPI
         );
 
         /// <summary>
+        /// Render Asset.
+        /// </summary>
+        /// <remarks>
+        /// Render a media asset from a text prompt.
+        /// </remarks>
+        /// <param name="request">A <see cref="RenderAssetRequest"/> parameter.</param>
+        /// <param name="acceptHeaderOverride">The response content type to request. It is sent as the only Accept header value, in place of the default list of every response content type of the operation.</param>
+        /// <param name="cancellationToken">An optional cancellation token to signal when the operation should be aborted.</param>
+        /// <returns>An awaitable task that returns a <see cref="RenderAssetResponse"/> response envelope when completed.</returns>
+        /// <exception cref="ArgumentNullException">The required parameter <paramref name="request"/> is null.</exception>
+        /// <exception cref="OperationCanceledException">The operation was aborted via the provided cancellation token.</exception>
+        /// <exception cref="HttpRequestException">The HTTP request failed due to network issues.</exception>
+        /// <exception cref="ResponseValidationException">The response body could not be deserialized.</exception>
+        /// <exception cref="SDKException">Default API Exception. Thrown when the API returns a 4XX or 5XX response.</exception>
+        public Task<RenderAssetResponse> RenderAssetAsync(
+            RenderAssetRequest request,
+            RenderAssetAcceptEnum acceptHeaderOverride,
+            CancellationToken? cancellationToken = null
+        );
+
+        /// <summary>
         /// Get Asset.
         /// </summary>
         /// <remarks>
@@ -509,6 +545,29 @@ namespace Speakeasy.OpenAPI
         /// <exception cref="SDKException">Default API Exception. Thrown when the API returns a 4XX or 5XX response.</exception>
         public Task<GetAssetResponse> GetAssetAsync(
             string id,
+            bool? stream = true,
+            CancellationToken? cancellationToken = null
+        );
+
+        /// <summary>
+        /// Get Asset.
+        /// </summary>
+        /// <remarks>
+        /// Get the current result of an asset job.
+        /// </remarks>
+        /// <param name="id">Description not available.</param>
+        /// <param name="acceptHeaderOverride">The response content type to request. It is sent as the only Accept header value, in place of the default list of every response content type of the operation.</param>
+        /// <param name="stream">Description not available.</param>
+        /// <param name="cancellationToken">An optional cancellation token to signal when the operation should be aborted.</param>
+        /// <returns>An awaitable task that returns a <see cref="GetAssetResponse"/> response envelope when completed.</returns>
+        /// <exception cref="ArgumentNullException">The required parameter <paramref name="id"/> is null.</exception>
+        /// <exception cref="OperationCanceledException">The operation was aborted via the provided cancellation token.</exception>
+        /// <exception cref="HttpRequestException">The HTTP request failed due to network issues.</exception>
+        /// <exception cref="ResponseValidationException">The response body could not be deserialized.</exception>
+        /// <exception cref="SDKException">Default API Exception. Thrown when the API returns a 4XX or 5XX response.</exception>
+        public Task<GetAssetResponse> GetAssetAsync(
+            string id,
+            GetAssetAcceptEnum acceptHeaderOverride,
             bool? stream = true,
             CancellationToken? cancellationToken = null
         );
@@ -2560,6 +2619,18 @@ namespace Speakeasy.OpenAPI
         /// <exception cref="SDKException">Default API Exception. Thrown when the API returns a 4XX or 5XX response.</exception>
         public async Task<ChatResponse> ChatAsync(ChatRequest request, CancellationToken? cancellationToken = null)
         {
+            return await ChatInternalAsync(
+                request: request,
+                cancellationToken: cancellationToken
+            );
+        }
+
+        private async Task<ChatResponse> ChatInternalAsync(
+            ChatRequest request,
+            ChatAcceptEnum? acceptHeaderOverride = null,
+            CancellationToken? cancellationToken = null
+        )
+        {
             if (request == null) throw new ArgumentNullException(nameof(request));
 
             string baseUrl = this.SDKConfiguration.GetTemplatedServerUrl();
@@ -2568,7 +2639,12 @@ namespace Speakeasy.OpenAPI
             var httpRequest = new HttpRequestMessage(HttpMethod.Post, urlString);
             httpRequest.Headers.Add("user-agent", SDKConfiguration.UserAgent);
 
-            if (!httpRequest.Headers.Contains("Accept"))
+            if (acceptHeaderOverride != null)
+            {
+                httpRequest.Headers.Remove("Accept");
+                httpRequest.Headers.Add("Accept", ChatAcceptEnumExtension.Value(acceptHeaderOverride.Value));
+            }
+            else if (!httpRequest.Headers.Contains("Accept"))
             {
                 httpRequest.Headers.Add("Accept", "application/json;q=1, text/event-stream;q=0");
             }
@@ -2715,6 +2791,28 @@ namespace Speakeasy.OpenAPI
         {
             if (chatAgentRequest == null) throw new ArgumentNullException(nameof(chatAgentRequest));
             return await ChatAsync(ChatRequest.CreateChatAgentRequest(chatAgentRequest), cancellationToken);
+        }
+
+        /// <param name="request">Description not available.</param>
+        /// <param name="acceptHeaderOverride">The response content type to request. It is sent as the only Accept header value, in place of the default list of every response content type of the operation.</param>
+        /// <param name="cancellationToken">An optional cancellation token to signal when the operation should be aborted.</param>
+        /// <returns>An awaitable task that returns a <see cref="ChatResponse"/> response envelope when completed.</returns>
+        /// <exception cref="ArgumentNullException">The required parameter <paramref name="request"/> is null.</exception>
+        /// <exception cref="OperationCanceledException">The operation was aborted via the provided cancellation token.</exception>
+        /// <exception cref="HttpRequestException">The HTTP request failed due to network issues.</exception>
+        /// <exception cref="ResponseValidationException">The response body could not be deserialized.</exception>
+        /// <exception cref="SDKException">Default API Exception. Thrown when the API returns a 4XX or 5XX response.</exception>
+        public async Task<ChatResponse> ChatAsync(
+            ChatRequest request,
+            ChatAcceptEnum acceptHeaderOverride,
+            CancellationToken? cancellationToken = null
+        )
+        {
+            return await ChatInternalAsync(
+                request: request,
+                acceptHeaderOverride: acceptHeaderOverride,
+                cancellationToken: cancellationToken
+            );
         }
 
         /// <param name="cancellationToken">An optional cancellation token to signal when the operation should be aborted.</param>
@@ -3968,6 +4066,18 @@ namespace Speakeasy.OpenAPI
             CancellationToken? cancellationToken = null
         )
         {
+            return await RenderAssetInternalAsync(
+                request: request,
+                cancellationToken: cancellationToken
+            );
+        }
+
+        private async Task<RenderAssetResponse> RenderAssetInternalAsync(
+            RenderAssetRequest request,
+            RenderAssetAcceptEnum? acceptHeaderOverride = null,
+            CancellationToken? cancellationToken = null
+        )
+        {
             if (request == null) throw new ArgumentNullException(nameof(request));
 
             string baseUrl = this.SDKConfiguration.GetTemplatedServerUrl();
@@ -3976,7 +4086,12 @@ namespace Speakeasy.OpenAPI
             var httpRequest = new HttpRequestMessage(HttpMethod.Post, urlString);
             httpRequest.Headers.Add("user-agent", SDKConfiguration.UserAgent);
 
-            if (!httpRequest.Headers.Contains("Accept"))
+            if (acceptHeaderOverride != null)
+            {
+                httpRequest.Headers.Remove("Accept");
+                httpRequest.Headers.Add("Accept", RenderAssetAcceptEnumExtension.Value(acceptHeaderOverride.Value));
+            }
+            else if (!httpRequest.Headers.Contains("Accept"))
             {
                 httpRequest.Headers.Add("Accept", "application/json;q=1, text/event-stream;q=0");
             }
@@ -4092,6 +4207,34 @@ namespace Speakeasy.OpenAPI
         }
 
         /// <summary>
+        /// Render Asset.
+        /// </summary>
+        /// <remarks>
+        /// Render a media asset from a text prompt.
+        /// </remarks>
+        /// <param name="request">A <see cref="RenderAssetRequest"/> parameter.</param>
+        /// <param name="acceptHeaderOverride">The response content type to request. It is sent as the only Accept header value, in place of the default list of every response content type of the operation.</param>
+        /// <param name="cancellationToken">An optional cancellation token to signal when the operation should be aborted.</param>
+        /// <returns>An awaitable task that returns a <see cref="RenderAssetResponse"/> response envelope when completed.</returns>
+        /// <exception cref="ArgumentNullException">The required parameter <paramref name="request"/> is null.</exception>
+        /// <exception cref="OperationCanceledException">The operation was aborted via the provided cancellation token.</exception>
+        /// <exception cref="HttpRequestException">The HTTP request failed due to network issues.</exception>
+        /// <exception cref="ResponseValidationException">The response body could not be deserialized.</exception>
+        /// <exception cref="SDKException">Default API Exception. Thrown when the API returns a 4XX or 5XX response.</exception>
+        public async Task<RenderAssetResponse> RenderAssetAsync(
+            RenderAssetRequest request,
+            RenderAssetAcceptEnum acceptHeaderOverride,
+            CancellationToken? cancellationToken = null
+        )
+        {
+            return await RenderAssetInternalAsync(
+                request: request,
+                acceptHeaderOverride: acceptHeaderOverride,
+                cancellationToken: cancellationToken
+            );
+        }
+
+        /// <summary>
         /// Get Asset.
         /// </summary>
         /// <remarks>
@@ -4112,6 +4255,20 @@ namespace Speakeasy.OpenAPI
             CancellationToken? cancellationToken = null
         )
         {
+            return await GetAssetInternalAsync(
+                id: id,
+                stream: stream,
+                cancellationToken: cancellationToken
+            );
+        }
+
+        private async Task<GetAssetResponse> GetAssetInternalAsync(
+            string id,
+            GetAssetAcceptEnum? acceptHeaderOverride = null,
+            bool? stream = true,
+            CancellationToken? cancellationToken = null
+        )
+        {
             if (id == null) throw new ArgumentNullException(nameof(id));
 
             var request = new GetAssetRequest() {
@@ -4125,7 +4282,12 @@ namespace Speakeasy.OpenAPI
             var httpRequest = new HttpRequestMessage(HttpMethod.Get, urlString);
             httpRequest.Headers.Add("user-agent", SDKConfiguration.UserAgent);
 
-            if (!httpRequest.Headers.Contains("Accept"))
+            if (acceptHeaderOverride != null)
+            {
+                httpRequest.Headers.Remove("Accept");
+                httpRequest.Headers.Add("Accept", GetAssetAcceptEnumExtension.Value(acceptHeaderOverride.Value));
+            }
+            else if (!httpRequest.Headers.Contains("Accept"))
             {
                 httpRequest.Headers.Add("Accept", "application/json;q=1, text/event-stream;q=0");
             }
@@ -4232,6 +4394,37 @@ namespace Speakeasy.OpenAPI
             }
 
             throw new SDKException("Unknown status code received", httpRequest, httpResponse, await Utilities.ReadContentAsStringAsync(httpResponse, cancellationToken ?? CancellationToken.None));
+        }
+
+        /// <summary>
+        /// Get Asset.
+        /// </summary>
+        /// <remarks>
+        /// Get the current result of an asset job.
+        /// </remarks>
+        /// <param name="id">Description not available.</param>
+        /// <param name="acceptHeaderOverride">The response content type to request. It is sent as the only Accept header value, in place of the default list of every response content type of the operation.</param>
+        /// <param name="stream">Description not available.</param>
+        /// <param name="cancellationToken">An optional cancellation token to signal when the operation should be aborted.</param>
+        /// <returns>An awaitable task that returns a <see cref="GetAssetResponse"/> response envelope when completed.</returns>
+        /// <exception cref="ArgumentNullException">The required parameter <paramref name="id"/> is null.</exception>
+        /// <exception cref="OperationCanceledException">The operation was aborted via the provided cancellation token.</exception>
+        /// <exception cref="HttpRequestException">The HTTP request failed due to network issues.</exception>
+        /// <exception cref="ResponseValidationException">The response body could not be deserialized.</exception>
+        /// <exception cref="SDKException">Default API Exception. Thrown when the API returns a 4XX or 5XX response.</exception>
+        public async Task<GetAssetResponse> GetAssetAsync(
+            string id,
+            GetAssetAcceptEnum acceptHeaderOverride,
+            bool? stream = true,
+            CancellationToken? cancellationToken = null
+        )
+        {
+            return await GetAssetInternalAsync(
+                id: id,
+                acceptHeaderOverride: acceptHeaderOverride,
+                stream: stream,
+                cancellationToken: cancellationToken
+            );
         }
 
         /// <summary>

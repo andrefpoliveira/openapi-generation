@@ -37,6 +37,11 @@ func TestCsharpAcceptHeaderOverride(t *testing.T) {
 			options: "\n  templateVersion: v2\n  bodyVariantOverloads: true\n  methodSignature: positional",
 			probe:   "PositionalProbe.cs",
 		},
+		{
+			name:    "v1",
+			options: "\n  bodyVariantOverloads: true\n  acceptHeaderOverloads: true",
+			probe:   "PositionalProbe.cs",
+		},
 	}
 
 	for _, tc := range cases {

@@ -20,5 +20,10 @@ namespace Speakeasy.OpenAPI.Models
         /// The deadline of each attempt, covering the request and the reading of its response (the whole stream for server-sent events). Null uses the SDK timeout, then the API's default; Timeout.InfiniteTimeSpan disables the deadline.
         /// </summary>
         public global::System.TimeSpan? Timeout { get; set; }
+
+        /// <summary>
+        /// The response content type to request. It is sent as the only Accept header value, in place of the default list of every response content type of the operation.
+        /// </summary>
+        public global::Speakeasy.OpenAPI.Models.ChatAcceptEnum? AcceptHeaderOverride { get; set; }
     }
 }

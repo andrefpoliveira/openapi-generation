@@ -6,11 +6,12 @@ management:
   speakeasyVersion: internal
   generationVersion: internal
   releaseVersion: 0.0.1
-  configChecksum: 782279a007970b49bf839148b8fd1c47
+  configChecksum: fdc383bb1b391127e543f35cccd4e8c7
   repoURL: https://github.com/speakeasy-sdks/test-sdk
   installationURL: https://github.com/speakeasy-sdks/test-sdk
 features:
   csharp:
+    acceptHeaders: 0.1.0
     additionalDependencies: 0.1.0
     additionalProperties: 0.0.3
     bigint: 0.2.1
@@ -940,7 +941,7 @@ trackedFiles:
   docs/sdks/obsolete/README.md:
     last_write_checksum: sha1:f2947bce1acd9cc15582d04115effc8552d02597
   docs/sdks/sdk/README.md:
-    last_write_checksum: sha1:32d49ba6a70d5a9776a86f99d8d6cf7de3ed317d
+    last_write_checksum: sha1:304e17986b7234f5a30753e4c8cb6f7a20c28126
   docs/sdks/singlebar/README.md:
     last_write_checksum: sha1:fd52442d18408e5047bb69f0aade739db73c73f9
   docs/sdks/singlefoo/README.md:
@@ -1051,6 +1052,8 @@ trackedFiles:
     last_write_checksum: sha1:c163d0438df10df5c8bef398fec6bafea91b8196
   src/Speakeasy/OpenAPI/Models/Boole.cs:
     last_write_checksum: sha1:87621e844416cf83aa7446f9d7ecbdeb815423ae
+  src/Speakeasy/OpenAPI/Models/ChatAcceptEnum.cs:
+    last_write_checksum: sha1:cf71e1f53e13ff29456ef7a5303d582e7c87f632
   src/Speakeasy/OpenAPI/Models/ChatAgentRequest.cs:
     last_write_checksum: sha1:3c28f3ec4fd7665975929fcfc5bf648e10a964ad
   src/Speakeasy/OpenAPI/Models/ChatModelRequest.cs:
@@ -1121,6 +1124,8 @@ trackedFiles:
     last_write_checksum: sha1:85f4ef091d2b860863cfd74cfc79fa9f3615a053
   src/Speakeasy/OpenAPI/Models/Gender.cs:
     last_write_checksum: sha1:e3617534dd5c59cca525a74ddb1b00f0acfe76b1
+  src/Speakeasy/OpenAPI/Models/GetAssetAcceptEnum.cs:
+    last_write_checksum: sha1:9738a42efa4f8ca09ed3055ff4f03dcd1c1dd417
   src/Speakeasy/OpenAPI/Models/GetAssetRequest.cs:
     last_write_checksum: sha1:9db90de1d58a139e7db4b04246fe5fc57ec6783f
   src/Speakeasy/OpenAPI/Models/GetAssetResponse.cs:
@@ -1323,6 +1328,8 @@ trackedFiles:
     last_write_checksum: sha1:c79cec30fa5e82b002dca0de3335aa98a35c2c68
   src/Speakeasy/OpenAPI/Models/RecursiveFormFieldText.cs:
     last_write_checksum: sha1:63de78c7c3b6d718abd7704bcc0fc7c4ee03b627
+  src/Speakeasy/OpenAPI/Models/RenderAssetAcceptEnum.cs:
+    last_write_checksum: sha1:7dcae33e5c7f06ac04dd7841996045d5e0a24417
   src/Speakeasy/OpenAPI/Models/RenderAssetRequest.cs:
     last_write_checksum: sha1:6eb739446391f0dc0b86ec963f8dc233a9a7a60e
   src/Speakeasy/OpenAPI/Models/RenderAssetResponse.cs:
@@ -1432,7 +1439,7 @@ trackedFiles:
   src/Speakeasy/OpenAPI/Obsolete.cs:
     last_write_checksum: sha1:ea4342179e4a9d8dfc74a00fc99394058aaa0a91
   src/Speakeasy/OpenAPI/SDK.cs:
-    last_write_checksum: sha1:9ece6968ef2a204b9aeb3c6c2d381670a8e0de46
+    last_write_checksum: sha1:f5cc371d664af2432e69d14317ee7c3957c852e8
   src/Speakeasy/OpenAPI/SDKConfig.cs:
     last_write_checksum: sha1:7413b90222cf4b56c6946d2528ba2cb53c8984df
   src/Speakeasy/OpenAPI/SingleBar.cs:

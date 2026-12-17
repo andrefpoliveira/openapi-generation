@@ -33,6 +33,7 @@ generation:
   repoUrl: https://github.com/speakeasy-sdks/test-sdk
 csharp:
   version: 0.0.1
+  acceptHeaderOverloads: true
   additionalDependencies:
     - package: Polly
       version: 7.2.2
