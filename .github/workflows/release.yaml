@@ -23,7 +23,7 @@ jobs:
     steps:
       - name: Generate automation token
         id: app-token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ vars.GENERATOR_BOT_APP_ID }}
           private-key: ${{ secrets.GENERATOR_BOT_PRIVATE_KEY }}
@@ -36,7 +36,7 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
           cache-dependency-path: |
@@ -69,7 +69,7 @@ jobs:
     steps:
       - name: Generate automation token
         id: app-token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ vars.GENERATOR_BOT_APP_ID }}
           private-key: ${{ secrets.GENERATOR_BOT_PRIVATE_KEY }}
@@ -89,7 +89,7 @@ jobs:
       - id: conventionalcommits
         if: steps.release-pending.outputs.has_commits == 'true'
         name: Conventional Commits
-        uses: TriPSs/conventional-changelog-action@ee43def3241429afddab215ba89090cbf64fb45c # v6.4.0
+        uses: TriPSs/conventional-changelog-action@469f0e5e35831fbd1962706f29f65daf0a5723f2 # v6.5.0
         with:
           github-token: ${{ steps.app-token.outputs.token }}
           skip-commit: "true"
@@ -125,7 +125,7 @@ jobs:
           RELEASE_TAG: ${{ steps.conventionalcommits.outputs.tag }}
         run: node scripts/finalize-release-changelog.mjs
 
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: steps.conventionalcommits.outputs.skipped == 'false'
         with:
           go-version-file: go.mod
@@ -140,7 +140,7 @@ jobs:
       - id: commit
         if: steps.conventionalcommits.outputs.skipped == 'false'
         name: Commit CHANGELOG.md
-        uses: stefanzweifel/git-auto-commit-action@4a55954c782fc1ea30b9056cd3e7a2b40ca8887d # v7.2.0
+        uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6 # v7.3.1
         with:
           branch: main
           commit_message: "docs: update CHANGELOG.md for ${{ steps.conventionalcommits.outputs.tag }} [skip ci]"
@@ -174,7 +174,7 @@ jobs:
     steps:
       - name: Generate automation token
         id: app-token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ vars.GENERATOR_BOT_APP_ID }}
           private-key: ${{ secrets.GENERATOR_BOT_PRIVATE_KEY }}
@@ -184,7 +184,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.app-token.outputs.token }}
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
           cache-dependency-path: |
@@ -199,7 +199,7 @@ jobs:
           go run cmd/features/main.go
       - id: commit
         name: Commit features report
-        uses: stefanzweifel/git-auto-commit-action@4a55954c782fc1ea30b9056cd3e7a2b40ca8887d # v7.2.0
+        uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6 # v7.3.1
         with:
           branch: main
           commit_message: "docs: update features report [skip ci]"
@@ -221,7 +221,7 @@ jobs:
     steps:
       - name: Generate automation token
         id: app-token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ vars.GENERATOR_BOT_APP_ID }}
           private-key: ${{ secrets.GENERATOR_BOT_PRIVATE_KEY }}
@@ -232,7 +232,7 @@ jobs:
         with:
           token: ${{ steps.app-token.outputs.token }}
 
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: "./cmd/wasm/go.mod"
           cache-dependency-path: |
