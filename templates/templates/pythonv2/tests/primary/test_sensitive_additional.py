@@ -5,6 +5,8 @@ import pytest
 from openapi.models.errors.sensitivebodyerror import SensitiveBodyErrorData
 from openapi.models.errors.sensitivedetailserror import SensitiveDetailsErrorData
 from openapi.models.operations.sensitivemodelfields import SensitiveModelFieldsRequest
+from openapi.models.shared.classvar import ClassVar
+from openapi.models.shared.frozenset import FrozenSet
 from openapi.models.shared.objwithstringadditionalproperties import ObjWithStringAdditionalProperties
 from openapi.models.shared.sensitivebodypayload import SensitiveBodyPayload
 from openapi.models.shared.sensitivemodel import SensitiveModel
@@ -104,3 +106,21 @@ def test_sensitive_additional_properties(render):
     plain = ObjWithStringAdditionalProperties.model_validate({"normalField": "public-field", "extra": "public-extra"})
     assert "extra='public-extra'" in render(plain)
     assert "[REDACTED]" not in render(plain)
+
+
+@pytest.mark.parametrize("render", [repr, str])
+def test_models_named_like_typing_helpers(render):
+    raw = {
+        "nullableCode": "private-code",
+        "classVar": {"label": "public-class-var"},
+        "frozenSet": {"label": "public-frozen-set"},
+    }
+    model = SensitiveModel.model_validate(raw)
+    assert isinstance(model.class_var, ClassVar)
+    assert isinstance(model.frozen_set, FrozenSet)
+    text = render(model)
+    assert "nullable_code='[REDACTED]'" in text
+    assert "private-code" not in text
+    assert "label='public-class-var'" in text
+    assert "label='public-frozen-set'" in text
+    assert SensitiveModel.model_validate_json(model.model_dump_json(by_alias=True)) == model

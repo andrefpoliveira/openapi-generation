@@ -17,8 +17,9 @@ paths:
         Exercises masking of sensitive values in model string representations:
         sensitive parameter schemas, references to a shared sensitive scalar,
         a property named after a reserved word, nullable properties, a
-        sensitive enum, markers on entire maps and unions, and sensitive
-        additional properties beside a declared property.
+        sensitive enum, markers on entire maps and unions, sensitive
+        additional properties beside a declared property, and references to
+        models named like Python typing helpers beside sensitive properties.
       parameters:
         - in: query
           name: ticketCode
@@ -94,3 +95,17 @@ components:
           additionalProperties:
             type: string
             x-speakeasy-param-sensitive: true
+        classVar:
+          $ref: "#/components/schemas/ClassVar"
+        frozenSet:
+          $ref: "#/components/schemas/FrozenSet"
+    ClassVar:
+      type: object
+      properties:
+        label:
+          type: string
+    FrozenSet:
+      type: object
+      properties:
+        label:
+          type: string

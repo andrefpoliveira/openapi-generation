@@ -164,7 +164,7 @@ func newSensitiveBodyBuilder() *sensitiveBodyBuilder {
 // (which also matches the truncated copies that break recursive references),
 // so that recursive schemas terminate.
 func (b *sensitiveBodyBuilder) addRoot(t *TypeDef) {
-	if !containsSensitiveBodyType(t) {
+	if !t.ContainsSensitiveType() {
 		return
 	}
 	walkedTypes := map[*TypeDef]int{}
@@ -234,9 +234,9 @@ func sensitiveBodyFieldName(field *FieldDef) string {
 	return field.Name
 }
 
-// containsSensitiveBodyType reports whether t or any type below it is marked
+// ContainsSensitiveType reports whether t or any type below it is marked
 // sensitive, so that schemas without sensitive values are not walked further.
-func containsSensitiveBodyType(t *TypeDef) bool {
+func (t *TypeDef) ContainsSensitiveType() bool {
 	for _, typ := range t.Walk() {
 		if isSensitiveType(typ) {
 			return true

@@ -1855,10 +1855,21 @@ function sensitiveModelFields(type: TypeDef): FieldDef[] {
 }
 
 function hasSensitiveExtras(type: TypeDef, fields: FieldDef[]): boolean {
+  const preserveUnknownFields = context.Global.Config.PreserveUnknownFields;
+  if (type.Type.toString() === "error") {
+    // Decoded error extras stay raw, so unmarked nested models cannot mask themselves.
+    return (
+      preserveUnknownFields &&
+      (type.ShouldMaskInString() ||
+        type.Fields.some(
+          (field) =>
+            field.IsAdditionalProperties && field.Type.ContainsSensitiveType(),
+        ))
+    );
+  }
   return (
-    (type.Type.toString() !== "error" &&
-      fields.some((field) => field.IsAdditionalProperties)) ||
-    (context.Global.Config.PreserveUnknownFields && type.ShouldMaskInString())
+    fields.some((field) => field.IsAdditionalProperties) ||
+    (preserveUnknownFields && type.ShouldMaskInString())
   );
 }
 
@@ -1896,7 +1907,6 @@ function templateSensitiveFields(type: TypeDef): string {
   const extra = hasSensitiveExtras(type, fields);
   if (!fields.length && !extra) return "";
 
-  addImport("typing", "ClassVar");
   const names = fields
     .filter(
       (field) =>
@@ -1906,18 +1916,16 @@ function templateSensitiveFields(type: TypeDef): string {
     .sort();
   let result = "";
   if (names.length) {
-    addImport("typing", "FrozenSet");
     const values = names.join(", ");
-    result += `\n    _sensitive_fields: ClassVar[FrozenSet[str]] = frozenset({${values}})`;
+    result += `\n    _sensitive_fields = frozenset({${values}})`;
   }
   if (extra) {
-    result += "\n    _sensitive_extra: ClassVar[bool] = True";
+    result += "\n    _sensitive_extra = True";
   }
   const errorExtras = sensitiveErrorExtrasField(type, fields);
   if (errorExtras) {
-    addImport("typing", "Optional");
     const name = JSON.stringify(sanitizeFieldName(errorExtras.Name));
-    result += `\n    _sensitive_extra_field: ClassVar[Optional[str]] = ${name}`;
+    result += `\n    _sensitive_extra_field = ${name}`;
   }
   return result;
 }

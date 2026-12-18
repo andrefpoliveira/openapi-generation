@@ -1,5 +1,8 @@
 import pytest
 
+from openapi.models.errors.sensitiveextraserror import SensitiveExtrasErrorData
+from openapi.models.errors.sensitivenestedextraserror import SensitiveNestedExtrasErrorData
+
 from openapi.models.shared.sensitivemarkedmodel import SensitiveMarkedModel
 from openapi.models.shared.sensitiveoptionalmodel import SensitiveOptionalModel
 
@@ -35,3 +38,22 @@ def test_unknown_fields_of_unmarked_model_stay_visible(render):
     assert "label='public-label'" in text
     assert "extraLabel='public-extra'" in text
     assert model.model_dump(by_alias=True) == raw
+
+
+@pytest.mark.parametrize("render", [repr, str])
+@pytest.mark.parametrize(
+    "error_data, extra",
+    [
+        (SensitiveExtrasErrorData, "private-extra"),
+        (SensitiveNestedExtrasErrorData, {"label": "public-label", "code": "private-extra"}),
+    ],
+)
+def test_decoded_error_extras_are_masked(render, error_data, extra):
+    raw = {"message": "public-message", "detail": extra}
+    data = error_data.model_validate(raw)
+    text = render(data)
+    assert "private-" not in text
+    assert "public-label" not in text
+    assert "message='public-message'" in text
+    assert "detail='[REDACTED]'" in text
+    assert data.model_dump(by_alias=True) == raw
