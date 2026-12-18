@@ -157,14 +157,10 @@ export class ClientCredentialsHook
     }
 
     if (res.status < 200 || res.status >= 300) {
-      let errorMessage =
-        `Received unexpected status code ${res.status} while fetching token`;
-      try {
-        errorMessage += `: ${await res.text()}`;
-      } catch {
-        // ignore response body
-      }
-      throw new Error(errorMessage);
+      void res.body?.cancel().catch(() => {});
+      throw new Error(
+        `Received unexpected status code ${res.status} while fetching token`,
+      );
     }
     const rawData = await res.json();
     const tokenResponseData = parse(

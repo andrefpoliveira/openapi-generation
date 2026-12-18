@@ -28,9 +28,13 @@ function capture() {
   };
 }
 
-test.each(["off", "console", "custom"])(
-  "HTTP diagnostics with %s logging",
-  async (mode) => {
+test.each(
+  ["off", "console", "custom"].flatMap((mode) =>
+    [302, 418].map((status) => ({ mode, status })),
+  ),
+)(
+  "HTTP diagnostics with $mode logging for $status",
+  async ({ mode, status }) => {
     resetEnv();
     vi.stubEnv("SPEAKEASY_DEBUG", String(mode !== "off"));
     const standard = capture();
@@ -48,9 +52,9 @@ test.each(["off", "console", "custom"])(
         fetcher: async (input) => {
           wire.push(input as Request);
           return Response.json(
-            { detail: "visible" },
+            { detail: "visible", signingSecret: "probe-body" },
             {
-              status: 418,
+              status,
               statusText: "probe-status",
               headers: {
                 "Set-Cookie": "id=probe-response",
@@ -77,6 +81,9 @@ test.each(["off", "console", "custom"])(
       })
       .catch((e) => e);
     expect(error).toBeInstanceOf(APIError);
+    expect(error.message + String(error) + error.stack).not.toContain("probe-");
+    expect(error.message).toContain('"signingSecret":"[REDACTED]"');
+    expect(error.httpMeta.body).toContain("probe-body");
     expect(wire).toHaveLength(1);
     expect(wire[0]?.headers.get("authorization")).toBe("Bearer probe-bearer");
     expect(wire[0]?.headers.get("cookie")).toBe("sid=probe-cookie; a=probe-b");
@@ -93,7 +100,8 @@ test.each(["off", "console", "custom"])(
     expect(output).toContain("authorization: [REDACTED]");
     expect(output).toContain("set-cookie: [REDACTED]");
     expect(output).toContain("trace-123");
-    expect(output).toContain("418");
+    expect(output).toContain(String(status));
+    expect(output).toContain("visible");
   },
 );
 
@@ -142,6 +150,7 @@ test("each retry logs the final SDK hook headers and URL", async () => {
   vi.spyOn(sdk.auth._options.hooks!, "beforeRequest").mockImplementation(
     async (_, req) => {
       req.headers.set("Authorization", "probe-" + wire.length);
+      req.headers.set("X-Tenant-Auth", "probe-inactive");
       return new Request(req.url + "?probe-hook", req);
     },
   );
@@ -246,3 +255,53 @@ test.each([{ queryKey: "probe-query" }, { tenantKey: "probe-header" }])(
     expect(output()).toContain("x-tenant-auth: [REDACTED]");
   },
 );
+
+test("a delayed JSON Lines response remains readable after logging", async () => {
+  const { logger, output } = capture();
+  const stream = new TransformStream<Uint8Array, Uint8Array>();
+  const response = new Response(stream.readable, {
+    headers: { "content-type": "application/jsonl" },
+  });
+  const clone = vi.spyOn(response, "clone");
+  const sdk = new SDK({
+    debugLogger: logger,
+    httpClient: new HTTPClient({ fetcher: async () => response }),
+  });
+  const result = await sdk.sensitiveBodies.streamRedaction();
+  expect(clone).not.toHaveBeenCalled();
+  expect(response.bodyUsed).toBe(false);
+  expect(output()).toContain("<stream>");
+  const writer = stream.writable.getWriter();
+  const sent = writer
+    .write(new TextEncoder().encode('{"value":"probe-item"}\n'))
+    .then(() => writer.close());
+  const items = [];
+  for await (const item of result.sensitiveBodyNested!) items.push(item);
+  await sent;
+  expect(items).toEqual([{ value: "probe-item" }]);
+  expect(output()).not.toContain("probe-item");
+});
+
+test("a throwing groupEnd closes the outer group and cannot retry dispatch", async () => {
+  const groupEnd = vi.fn(() => {
+    throw new Error("logger");
+  });
+  const log = vi.fn();
+  const fetcher = vi.fn(async (input: RequestInfo | URL) => {
+    expect((input as Request).headers.get("authorization")).toBe(
+      "Bearer probe-oauth",
+    );
+    return Response.json({ authenticated: true, token: "probe-result" });
+  });
+  const sdk = new SDK({
+    security: { oauth2: "probe-oauth" },
+    debugLogger: { group() {}, log, groupEnd },
+    httpClient: new HTTPClient({ fetcher }),
+  });
+  const result = await sdk.auth.globalBearerAuth();
+  expect(result.token?.token).toBe("probe-result");
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(log).toHaveBeenCalledWith("authorization: [REDACTED]");
+  expect(inspect(log.mock.calls)).not.toContain("probe-oauth");
+  expect(groupEnd).toHaveBeenCalledTimes(2);
+});

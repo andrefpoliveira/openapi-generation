@@ -196,7 +196,10 @@ async function $do(
     ),
     M.jsonErr([415, "4XX"], models.ErrorsError$inboundSchema),
     M.jsonErr("5XX", models.ErrorsError$inboundSchema),
-  )(response, req, { extraFields: responseFields });
+  )(response, req, {
+    operationID: context.operationID,
+    extraFields: responseFields,
+  });
   if (!result.ok) {
     return [result, { status: "complete", request: req, response }];
   }

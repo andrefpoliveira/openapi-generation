@@ -29,3 +29,46 @@ export function displayURL(value: string): string {
   }
   return mask;
 }
+
+export type BodyNode = {
+  sensitive?: boolean;
+  fields?: Record<string, number>;
+  item?: number;
+  values?: number;
+  variants?: number[];
+  plain?: string[];
+};
+
+export type BodyGraph = {
+  roots: number[];
+  nodes: BodyNode[];
+};
+const streams = new Set<string>([
+  "response:chat",
+  "response:getAsset",
+  "response:getBinaryDefaultResponse",
+  "response:postFile",
+  "response:renderAsset",
+]);
+
+export function bodyPolicy(
+  operationID: string | undefined,
+  direction: "request" | "response",
+): BodyGraph | "omit" | "stream" | undefined {
+  if (operationID === undefined) return "omit";
+  if (streams.has(direction + ":" + operationID)) return "stream";
+  return undefined;
+}
+
+function normalize(key: string) {
+  return key.toLowerCase().replace(/[-_.\s]/g, "");
+}
+
+const credentialNames = new Set(Array.from(credentialHeaders, normalize));
+
+export function isCredential(key: string) {
+  const name = normalize(key);
+  return credentialNames.has(name)
+    || /(?:secret|token|password|apikey|privatekey|credential|accesskey)s?$/
+      .test(name);
+}

@@ -171,3 +171,25 @@ export async function previewBody(
     return omitted;
   }
 }
+
+export function errorBody(
+  response: Response,
+  body: string,
+  operationID?: string,
+): string {
+  if (!body) return '""';
+  try {
+    const policy = bodyPolicy(operationID, "response");
+    if (
+      policy === "omit" ||
+      policy === "stream" ||
+      !isJSON(mediaType(response)) ||
+      body.length > maxBytes ||
+      new TextEncoder().encode(body).byteLength > maxBytes
+    )
+      return omitted;
+    return JSON.stringify(redactJSON(body, policy));
+  } catch {
+    return omitted;
+  }
+}

@@ -39,12 +39,13 @@ function templateResponseMatcher(state: OperationStateTS): string {
   }
   chain += ")";
 
-  let matchargs = "response, " + funcLocal("req") + ",";
+  const options = [
+    `operationID: context.${getConstants().hookContext.operationID}`,
+  ];
   if (responseFormat !== "flat" || flatOptions.needsEnvelope) {
-    matchargs += "{ extraFields: " + funcLocal("responseFields") + " }, ";
+    options.push("extraFields: " + funcLocal("responseFields"));
   }
-
-  chain += `(${matchargs})`;
+  chain += `(response, ${funcLocal("req")}, { ${options.join(", ")} })`;
 
   return chain;
 }

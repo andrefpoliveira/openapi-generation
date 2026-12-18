@@ -182,7 +182,10 @@ async function $do(
     M.jsonErr(500, models.GetUnionErrorsInternalServerError$inboundSchema),
     M.jsonErr("4XX", models.ClientError$inboundSchema),
     M.fail("5XX"),
-  )(response, req, { extraFields: responseFields });
+  )(response, req, {
+    operationID: context.operationID,
+    extraFields: responseFields,
+  });
   if (!result.ok) {
     return [haltIterator(result), {
       status: "complete",

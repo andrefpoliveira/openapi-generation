@@ -144,3 +144,20 @@ test("multipart previews preserve repeated fields but omit files and nested mark
     "probe-two",
   ]);
 });
+
+test("split content types use their generated operation identifiers", async () => {
+  const message = json('{"name":"ordinary","jsonSecret":"probe-split"}');
+  expect(
+    await previewBody(message, "sensitiveSplitRedaction_json", "request"),
+  ).toEqual({ name: "ordinary", jsonSecret: "[REDACTED]" });
+  const form = new Request("https://example.invalid", {
+    method: "POST",
+    body: new URLSearchParams({ formSecret: "probe-form" }),
+  });
+  const clone = vi.spyOn(form, "clone");
+  expect(
+    await previewBody(form, "sensitiveSplitRedaction_form", "request"),
+  ).toBe("<omitted>");
+  expect(clone).not.toHaveBeenCalled();
+  expect(await form.text()).toContain("probe-form");
+});

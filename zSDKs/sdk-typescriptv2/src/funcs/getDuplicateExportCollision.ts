@@ -137,7 +137,10 @@ async function $do(
   >(
     M.json(200, models.GetDuplicateExportCollisionResponse$inboundSchema),
     M.jsonErr(408, models.RequestTimeoutError$inboundSchema),
-  )(response, req, { extraFields: responseFields });
+  )(response, req, {
+    operationID: context.operationID,
+    extraFields: responseFields,
+  });
   if (!result.ok) {
     return [result, { status: "complete", request: req, response }];
   }

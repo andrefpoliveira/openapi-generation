@@ -165,7 +165,7 @@ async function $do(
     M.fail("3XX"),
     M.nil("5XX", z.void()),
     M.fail("default"),
-  )(response, req);
+  )(response, req, { operationID: context.operationID });
   if (!result.ok) {
     return [result, { status: "complete", request: req, response }];
   }

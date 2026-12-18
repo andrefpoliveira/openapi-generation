@@ -10,7 +10,9 @@ You can pass a logger that matches `console`'s interface as an SDK option.
 >
 > The SDK also masks fields marked with `x-speakeasy-param-sensitive: true` or `format: password` in the generated schema. Markers lost during schema normalization, including some markers beside references, cannot be applied. The SDK omits free text, streams, file contents and filenames, unsupported formats, malformed bodies and previews over 64 KiB.
 >
-> Paths, other headers, unrecognized fields and fallback errors may contain secrets. Check any custom hooks and loggers before sharing logs.
+> Default HTTP error messages apply the same masking to JSON bodies even when debug logging is off. They omit non-JSON bodies and bodies without operation context, including OAuth token failures.
+>
+> Paths, other headers, unrecognized fields, typed errors and application-provided messages can still contain secrets. Avoid logging entire errors or raw HTTP metadata. Check custom hooks and loggers before sharing diagnostics.
 
 ```typescript
 import { {{$sdkName}} } from "{{.Global.Config.PackageName}}";

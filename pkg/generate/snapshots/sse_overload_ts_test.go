@@ -373,7 +373,7 @@ async function $do(
     M.sse(200, operations.CreateAnyOfInteractionResponse$inboundSchema),
     M.fail("4XX"),
     M.fail("5XX"),
-  )(response, req);
+  )(response, req, { operationID: context.operationID });
   if (!result.ok) {
     return [result, { status: "complete", request: req, response }];
   }
@@ -596,7 +596,10 @@ async function $do(
     M.jsonErr(422, errors.ValidationError$inboundSchema),
     M.fail("4XX"),
     M.fail("5XX"),
-  )(response, req, { extraFields: responseFields });
+  )(response, req, {
+    operationID: context.operationID,
+    extraFields: responseFields,
+  });
   if (!result.ok) {
     return [result, { status: "complete", request: req, response }];
   }
@@ -806,7 +809,7 @@ async function $do(
     M.sse(200, operations.CreateInteractionResponse$inboundSchema),
     M.fail("4XX"),
     M.fail("5XX"),
-  )(response, req);
+  )(response, req, { operationID: context.operationID });
   if (!result.ok) {
     return [result, { status: "complete", request: req, response }];
   }

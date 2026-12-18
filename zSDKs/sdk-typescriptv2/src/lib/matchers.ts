@@ -173,10 +173,16 @@ export type MatchedValue<Matchers> = Matchers extends Matcher<infer T, any>[]
 export type MatchedError<Matchers> = Matchers extends Matcher<any, infer E>[]
   ? E
   : never;
+type MatchContext = {
+  operationID?: string;
+  resultKey?: string;
+  extraFields?: Record<string, unknown>;
+};
+
 export type MatchFunc<T, E> = (
   response: Response,
   request: Request,
-  options?: { resultKey?: string; extraFields?: Record<string, unknown> },
+  options?: MatchContext,
 ) => Promise<[result: Result<T, E>, raw: unknown]>;
 
 export function match<T, E>(
@@ -185,7 +191,7 @@ export function match<T, E>(
   return async function matchFunc(
     response: Response,
     request: Request,
-    options?: { resultKey?: string; extraFields?: Record<string, unknown> },
+    options?: MatchContext,
   ): Promise<
     [result: Result<T, E | SDKError | ResponseValidationError>, raw: unknown]
   > {
@@ -212,7 +218,7 @@ export function match<T, E>(
           response,
           request,
           body: await response.text().catch(() => ""),
-        }),
+        }, options?.operationID),
       }, raw];
     }
 
@@ -256,7 +262,11 @@ export function match<T, E>(
     if (matcher.enc === "fail") {
       return [{
         ok: false,
-        error: new SDKError("API error occurred", { request, response, body }),
+        error: new SDKError(
+          "API error occurred",
+          { request, response, body },
+          options?.operationID,
+        ),
       }, raw];
     }
 

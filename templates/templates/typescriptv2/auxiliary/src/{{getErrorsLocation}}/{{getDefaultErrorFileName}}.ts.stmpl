@@ -1,5 +1,6 @@
 {{- recurse 1 -}}
 {{- genImports -}}
+{{- addInternalImport "body-preview" "errorBody" getErrorsLocation -}}
 {{- importBaseError getErrorsLocation -}}
 
 {{- $className := getDefaultErrorClassName}}
@@ -12,7 +13,8 @@ export class {{$className}} extends {{ getBaseErrorClassName }} {
       response: Response,
       request: Request,
       body: string,
-    }
+    },
+    operationID?: string,
   ) {
     if (message) {
       message += `: `
@@ -22,7 +24,7 @@ export class {{$className}} extends {{ getBaseErrorClassName }} {
     if (contentType !== "application/json") {
       message += ` Content-Type ${contentType.includes(" ") ? `"${contentType}"` : contentType}`
     }
-    const body = httpMeta.body || `""`
+    const body = errorBody(httpMeta.response, httpMeta.body, operationID)
     message += body.length > 100 ? "\n" : ". "
     let bodyDisplay = body
     if (body.length > 10000) {

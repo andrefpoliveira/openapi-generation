@@ -1,5 +1,6 @@
 import { test, expect } from "vitest";
 
+import { HTTPClient } from "../lib/http.js";
 import { SDK } from "../index.js";
 import { ErrorT } from "../sdk/models/errors/error.js";
 import { APIError } from "../sdk/models/errors/apierror.js";
@@ -316,4 +317,108 @@ test("Test Discriminated Union Of Errors", async () => {
       });
     },
   );
+});
+
+test.each([400, 402])(
+  "default errors sanitize JSON before formatting status %i",
+  async (status) => {
+    const raw = JSON.stringify({
+      items: [{ clientSecrets: [false, "probe-key"] }],
+      tokenCount: 2,
+      privateKey: "probe-body".repeat(1500),
+    });
+    const sdk = new SDK({
+      httpClient: new HTTPClient({
+        fetcher: async () =>
+          new Response(raw, {
+            status,
+            headers: { "content-type": "application/json" },
+          }),
+      }),
+    });
+    const err = await sdk.errors
+      .statusGetXSpeakeasyErrors(status)
+      .catch((e) => e);
+    expect(err).toBeInstanceOf(APIError);
+    expect(err.httpMeta.body).toBe(raw);
+    expect(err.message).toContain(
+      status === 402
+        ? "Unexpected Status or Content-Type"
+        : "API error occurred",
+    );
+    expect(err.message).toContain(
+      'Body: {"items":[{"clientSecrets":"[REDACTED]"}],"tokenCount":2,"privateKey":"[REDACTED]"}',
+    );
+    expect(err.message + String(err) + err.stack).not.toContain("probe-");
+  },
+);
+
+test("response graph masks an entire marked object before fallback display", async () => {
+  const sdk = new SDK({
+    httpClient: new HTTPClient({
+      fetcher: async () =>
+        Response.json(
+          { whole: { value: "probe-marked" }, name: "shown" },
+          { status: 418 },
+        ),
+    }),
+  });
+  const err = await sdk.sensitiveBodies
+    .redaction({ name: "test" })
+    .catch((e) => e);
+  expect(err).toBeInstanceOf(APIError);
+  expect(err.message).toContain('Body: {"whole":"[REDACTED]","name":"shown"}');
+  expect(err.httpMeta.body).toContain("probe-marked");
+  expect(String(err) + err.stack).not.toContain("probe-marked");
+});
+
+test("missing context, invalid or oversized bodies are omitted", () => {
+  const response = Response.json({}, { status: 400 });
+  const request = new Request("https://example.invalid");
+  for (const [body, id] of [
+    ['{"value":"probe-direct"}', undefined],
+    ['{"value":"probe-malformed"', "globalBearerAuth"],
+    [
+      JSON.stringify({ value: "probe-" + "é".repeat(33000) }),
+      "globalBearerAuth",
+    ],
+  ] as const) {
+    const meta = { request, response, body };
+    const err = new APIError("Failed", meta, id);
+    expect(err.httpMeta).toBe(meta);
+    expect(err.message).toBe("Failed: Status 400. Body: <omitted>");
+    expect(String(err) + err.stack).not.toContain("probe-");
+  }
+});
+
+test("fallback rendering uses error schema fields and truncates only sanitized text", async () => {
+  const raw = JSON.stringify({
+    value: "probe-secret",
+    detail: "a".repeat(10100),
+  });
+  const safe = JSON.stringify({
+    value: "[REDACTED]",
+    detail: "a".repeat(10100),
+  });
+  const sdk = new SDK({
+    httpClient: new HTTPClient({
+      fetcher: async () =>
+        new Response(raw, {
+          status: 418,
+          headers: { "content-type": "application/problem+json" },
+        }),
+    }),
+  });
+  const err = await sdk.sensitiveBodies
+    .redaction({ name: "test" })
+    .catch((e) => e);
+  expect(err.httpMeta.body).toBe(raw);
+  expect(err.message).toContain(
+    "\nBody: " +
+      safe.slice(0, 10000) +
+      "...and " +
+      (safe.length - 10000) +
+      " more chars",
+  );
+  expect(String(err) + err.stack).not.toContain("probe-secret");
 });

@@ -1258,7 +1258,13 @@ You can pass a logger that matches `console`'s interface as an SDK option.
 > [!WARNING]
 > Use debug logging only during local development. Both loggers mask Authorization, Proxy-Authorization, X-API-Key, Cookie, Set-Cookie and declared authentication headers on requests and responses. They also mask Location, Content-Location, Link and Referer, and hide all query names and values in URLs.
 >
-> Paths, other headers, bodies and fallback error messages may contain secrets. Check any custom hooks and loggers before sharing logs.
+> In JSON and multipart previews, the SDK masks non-null values under credential header names and keys ending in secret, token, password, API key, private key, credential or access key, including plurals. Matching ignores case, whitespace, periods, hyphens and underscores. This includes page tokens, so you can see that a cursor is present but cannot compare its value across requests. Pagination uses the original cursor.
+>
+> The SDK also masks fields marked with `x-speakeasy-param-sensitive: true` or `format: password` in the generated schema. Markers lost during schema normalization, including some markers beside references, cannot be applied. The SDK omits free text, streams, file contents and filenames, unsupported formats, malformed bodies and previews over 64 KiB.
+>
+> Default HTTP error messages apply the same masking to JSON bodies even when debug logging is off. They omit non-JSON bodies and bodies without operation context, including OAuth token failures.
+>
+> Paths, other headers, unrecognized fields, typed errors and application-provided messages can still contain secrets. Avoid logging entire errors or raw HTTP metadata. Check custom hooks and loggers before sharing diagnostics.
 
 ```typescript
 import { SDK } from "openapi";

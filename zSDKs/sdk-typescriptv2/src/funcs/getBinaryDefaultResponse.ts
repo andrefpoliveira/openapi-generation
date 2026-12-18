@@ -140,7 +140,7 @@ async function $do(
         z.custom<ReadableStream<Uint8Array>>(x => x instanceof ReadableStream),
       ),
     ),
-  )(response, req);
+  )(response, req, { operationID: context.operationID });
   if (!result.ok) {
     return [result, { status: "complete", request: req, response }];
   }

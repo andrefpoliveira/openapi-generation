@@ -1,0 +1,10 @@
+id: 1797620933-5ca95a86
+features:
+    - core
+targets:
+    - typescriptv2
+type: fix
+bump: patch
+description: Redact credential keys and schema-marked fields in debug previews and fallback HTTP errors, omit unsafe bodies and hide OAuth token failure payloads.
+author: 2ynn
+date: "2026-12-18"
