@@ -11,6 +11,10 @@ underlying connection.
 #### Asynchronous Event Streaming
 An asynchronous SDK client is also available for event streaming. It returns a [`CompletableFuture`][comp-fut] that completes with the same blocking `EventStream<T>` iterator once the stream is connected. See [Asynchronous Support](#asynchronous-support) for more details.
 {{templateUsageSection "eventstream" "" nil nil nil true}}
+    {{- if acceptOverrideReachesMixedEventStream}}
+
+For operations that can respond with either server-sent events or another media type, the asynchronous client always returns an `EventStream`, which can only read a `text/event-stream` response. To receive a response of another media type, such as JSON, call the operation with the synchronous client.
+    {{- end}}
 
 [mdn-sse]: https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events
 [comp-fut]: https://docs.oracle.com/javase/8/docs/api/java/util/concurrent/CompletableFuture.html

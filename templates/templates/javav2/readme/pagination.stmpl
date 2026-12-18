@@ -4,6 +4,10 @@ For certain operations, you can also use the `callAsStreamUnwrapped` method that
 Here's an example depicting the different ways to use pagination:
 
 {{templateUsageSection "pagination" }}
+{{- if acceptOverrideReachesNonJSONPages}}
+
+Pages are read as JSON. When a paginated operation is asked for a response media type other than JSON, for example through its request builder's `Accept` override, the pagination methods cannot read the response. Use `call()` instead to receive it as a single response.
+{{- end}}
 
 {{- if asyncEnabled}}
   {{- if useOkHttp}}

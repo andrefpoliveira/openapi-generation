@@ -64,6 +64,47 @@ function hasAcceptOverride(operation: Operation): boolean {
   return acceptOverrideChoices(operation).length > 0;
 }
 
+function acceptOverrideHasNonJSONChoice(operation: Operation): boolean {
+  const jsonTypes = new Set<string>();
+  for (const sub of operation.Response?.Responses ?? []) {
+    if (sub.Error) {
+      continue;
+    }
+    for (const content of sub.Content ?? []) {
+      if (content.SerializationMethod == "json") {
+        jsonTypes.add(acceptMediaType(content.ContentType).toLowerCase());
+      }
+    }
+  }
+  return acceptOverrideChoices(operation).some(
+    (c) => !jsonTypes.has(c.Value.toLowerCase()),
+  );
+}
+
+function acceptOverrideReachesNonJSONPages(): boolean {
+  return getUniqueOperations(context.Global.AST.MainSDK).some(
+    (operation) =>
+      !!operation.Response?.Type?.Extensions?.Pagination &&
+      acceptOverrideHasNonJSONChoice(operation),
+  );
+}
+
+registerTemplateFunc(
+  "acceptOverrideReachesNonJSONPages",
+  acceptOverrideReachesNonJSONPages,
+);
+
+function acceptOverrideReachesMixedEventStream(): boolean {
+  return getUniqueOperations(context.Global.AST.MainSDK).some(
+    (operation) => isSSEOperation(operation) && hasAcceptOverride(operation),
+  );
+}
+
+registerTemplateFunc(
+  "acceptOverrideReachesMixedEventStream",
+  acceptOverrideReachesMixedEventStream,
+);
+
 let acceptEnumClassNamesCache: Map<string, string> | undefined;
 
 function acceptEnumClassNames(): Map<string, string> {
