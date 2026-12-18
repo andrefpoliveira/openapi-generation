@@ -3,33 +3,6 @@ type AcceptChoice = {
   Value: string;
 };
 
-const acceptOverrideReservedBuilderMembers = [
-  "_buildRequest",
-  "_headers",
-  "_setterCalled",
-  "buildRequest",
-  "call",
-  "callAsIterable",
-  "callAsPublisher",
-  "callAsPublisherUnwrapped",
-  "callAsStream",
-  "callAsStreamUnwrapped",
-  "clone",
-  "equals",
-  "finalize",
-  "getClass",
-  "hashCode",
-  "header",
-  "notify",
-  "notifyAll",
-  "optionsBuilder",
-  "pojoBuilder",
-  "request",
-  "sdkConfiguration",
-  "toString",
-  "wait",
-];
-
 function acceptMediaType(acceptType: string): string {
   return acceptType.split(";")[0].trim();
 }
@@ -50,6 +23,9 @@ function acceptOverrideChoices(operation: Operation): AcceptChoice[] {
     }
     seen.add(key);
     values.push(value);
+  }
+  if (values.length < 2) {
+    return [];
   }
 
   const members = getEnumNamesFromValues(
@@ -170,7 +146,7 @@ function acceptEnumFullClassName(operation: Operation): string {
 }
 
 function acceptOverrideBuilderMethodName(operation: Operation): string {
-  const occupied = new Set<string>(acceptOverrideReservedBuilderMembers);
+  const occupied = new Set<string>();
   for (const p of methodParameters(operation, "operations")) {
     occupied.add(sanitizeFieldName(p.Name));
   }
