@@ -506,11 +506,11 @@ func (g *Generator) GenerateAST(ctx context.Context, docInfo *document.DocumentI
 	})
 
 	if !g.validationOnly {
-		if err := g.resolveNames(ctx, a); err != nil {
+		bucketedTypes, operationServers, err := g.resolveNames(ctx, a)
+		if err != nil {
 			return nil, err
 		}
 
-		bucketedTypes, operationServers := g.bucketer.BucketTypes(ctx, a)
 		a.BucketedTypes = bucketedTypes
 		a.OperationServers = operationServers
 		a.PublicExports = ast.BuildPublicExports(ctx, a)
@@ -685,15 +685,16 @@ func (g *Generator) newFileLogger(filename string) *logging.ZapLogger {
 	return logging.NewFileLogger(zapcore.DebugLevel, fullPath)
 }
 
-func (g *Generator) resolveNames(ctx context.Context, ast *ast.AST) error {
+func (g *Generator) resolveNames(ctx context.Context, a *ast.AST) (ast.BucketedTypes, *sequencedmap.Map[string, *ast.Servers], error) {
 	start := time.Now()
 	g.log.Debug("starting resolveNames")
+	bucketCtx := ctx
 	ctx, span := g.tracer.Start(ctx, "Generator.resolveNames")
 	defer span.End()
 
 	r, err := namer.NewResolver(g.subsystem, g.log)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 
 	namingLogger := g.newFileLogger("naming.log")
@@ -702,10 +703,15 @@ func (g *Generator) resolveNames(ctx context.Context, ast *ast.AST) error {
 	importCfg := g.subsystem.Config.GetLanguageConfigValue("imports").(configuration.ImportConfig)
 	r.ResolveNames(ctx, g.subsystem.Register, importCfg, g.subsystem.Config.MaintainOpenAPIOrder(), false)
 
+	bucketedTypes, operationServers := g.bucketer.BucketTypes(bucketCtx, a)
+	if r.ResolveEnumDeclarationCollisions(ctx, bucketedTypes, operationServers) {
+		bucketedTypes, operationServers = g.bucketer.BucketTypes(bucketCtx, a)
+	}
+
 	strBuilder := strings.Builder{}
 	strBuilder.WriteString("\n")
 	strBuilder.WriteString("\n")
-	names := collectTypeNameInfo(ast)
+	names := collectTypeNameInfo(a)
 	for _, name := range names {
 		strBuilder.WriteString(name.NameWithDepth)
 		strBuilder.WriteString("\n")
@@ -714,7 +720,7 @@ func (g *Generator) resolveNames(ctx context.Context, ast *ast.AST) error {
 
 	g.log.Debug(fmt.Sprintf("resolveNames completed in '%s'", time.Since(start)))
 
-	return nil
+	return bucketedTypes, operationServers, nil
 }
 
 func (g *Generator) skip(ctx context.Context, skippedEntity errors.SkippedEntity, err error) bool {

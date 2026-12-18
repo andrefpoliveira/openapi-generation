@@ -876,8 +876,19 @@ function resolveEnumNameConflicts(
   const existingTypeNames = new Set<string>();
 
   // Collect all type names in the same output location (scope)
+  const location = sanitizeOutputLocation(outputLocation);
+  const sanitizedLocations = new Map<string, string>();
   allTypes.forEach((t) => {
-    if (t.OutputLocation === outputLocation) {
+    let typeLocation = sanitizedLocations.get(t.OutputLocation);
+    if (typeLocation === undefined) {
+      typeLocation = sanitizeOutputLocation(t.OutputLocation);
+      sanitizedLocations.set(t.OutputLocation, typeLocation);
+    }
+    // A global parameter can leave its replaced type registered but unbucketed.
+    if (
+      t.OutputLocation === outputLocation ||
+      (t.ResolvedModel && typeLocation === location)
+    ) {
       existingTypeNames.add(sanitizeClassName(t.Name));
     }
   });

@@ -11,9 +11,10 @@ import (
 )
 
 type sanitizer struct {
-	mu            sync.Mutex
-	e             *template.Engine
-	fileNameCache sync.Map // string -> string
+	mu             sync.Mutex
+	e              *template.Engine
+	fileNameCache  sync.Map // string -> string
+	classNameCache sync.Map // string -> string
 }
 
 func (s *sanitizer) GetEnumNames(t *ast.TypeDef) []string {
@@ -56,6 +57,46 @@ func (s *sanitizer) SanitizeFileName(name string) string {
 	result := fileName.String()
 	s.fileNameCache.Store(name, result)
 	return result
+}
+
+// SanitizeClassName runs the template's sanitizeClassName with
+// getAccessNamespace defined for the duration of the call to return the scope
+// name. For a name that sanitizes to a nonempty identifier, the reserved names
+// checked include the ones checked while rendering.
+func (s *sanitizer) SanitizeClassName(name string) string {
+	if cached, ok := s.classNameCache.Load(name); ok {
+		return cached.(string)
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	runtime := s.e.Runtime()
+	if err := runtime.Set("getAccessNamespace", func(_, scope string) string { return scope }); err != nil {
+		panic(fmt.Errorf("failed to sanitizeClassName: %w", err))
+	}
+	defer func() { _ = runtime.GlobalObject().Delete("getAccessNamespace") }()
+
+	className, err := s.e.RunFunction(context.Background(), "sanitizeClassName", name)
+	if err != nil {
+		panic(fmt.Errorf("failed to sanitizeClassName: %w", err))
+	}
+
+	result := className.String()
+	s.classNameCache.Store(name, result)
+	return result
+}
+
+func (s *sanitizer) SanitizeOutputLocation(location string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	outputLocation, err := s.e.RunFunction(context.Background(), "sanitizeOutputLocation", location)
+	if err != nil {
+		panic(fmt.Errorf("failed to sanitizeOutputLocation: %w", err))
+	}
+
+	return outputLocation.String()
 }
 
 func (g *Generator) getSanitizer(ctx context.Context, target types.Target) (*sanitizer, error) {

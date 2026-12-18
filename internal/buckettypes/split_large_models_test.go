@@ -19,6 +19,14 @@ func (m mockSanitizer) SanitizeFileName(name string) string {
 	return strings.ToLower(name)
 }
 
+func (m mockSanitizer) SanitizeClassName(name string) string {
+	return name
+}
+
+func (m mockSanitizer) SanitizeOutputLocation(location string) string {
+	return location
+}
+
 func (m mockSanitizer) GetEnumNames(_ *ast.TypeDef) []string {
 	return nil
 }

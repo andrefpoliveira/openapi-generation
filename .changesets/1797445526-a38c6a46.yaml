@@ -1,0 +1,12 @@
+id: 1797445526-a38c6a46
+features:
+    - enums
+targets:
+    - go
+    - terraform
+    - mockserver
+type: fix
+bump: patch
+description: rename enums that collide with generated model files or type names, and disambiguate enum constants and union tags across namespaces sharing a Go package
+author: 2ynn
+date: "2026-12-16"

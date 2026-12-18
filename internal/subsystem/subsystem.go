@@ -20,6 +20,8 @@ import (
 
 type Sanitizer interface {
 	SanitizeFileName(name string) string
+	SanitizeClassName(name string) string
+	SanitizeOutputLocation(location string) string
 	GetEnumNames(t *ast.TypeDef) []string
 }
 
