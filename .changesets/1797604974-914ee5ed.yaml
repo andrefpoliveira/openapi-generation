@@ -1,0 +1,10 @@
+id: 1797604974-914ee5ed
+features:
+    - core
+targets:
+    - php
+type: fix
+bump: patch
+description: drop roave/security-advisories from generated dev dependencies
+author: 2ynn
+date: "2026-12-18"

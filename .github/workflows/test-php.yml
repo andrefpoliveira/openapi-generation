@@ -69,6 +69,7 @@ jobs:
         env:
           SPEAKEASY_GENERATED_LICENSE: agpl-3.0-only
           COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ github.token }}"}}'
+          USAGE_GROUP: all
         run: TARGET=${{ inputs.test-group }} make test-php
       - name: git diff
         run: ./scripts/check-generated-diff.sh

@@ -14,7 +14,7 @@
     "{{.Global.Config.PackageName}}": "@dev"
   },
   "require-dev": {
-{{templateDevDependencies | indent 4}}
+{{templateTestProjectDevDependencies | indent 4}}
   },
   "repositories": [
     {
@@ -23,6 +23,7 @@
     }
   ],
   "minimum-stability": "dev",
+  "prefer-stable": true,
   "config": {
     "process-timeout": 60
   }
