@@ -539,20 +539,20 @@ the cancellation token, defaulted string path parameters and defaulted global pa
   `urlString`, `httpRequest`, `httpResponse`, `hookCtx`, `contentType`) collides with it (CS0136, CS0841). A model named
   `HTTPMetadata` fails generation. v1 fails the same way for `Exception`, `RetryConfig`, `HTTPMetadata`, the keywords,
   the `object` members and `cancellationToken`.
-- With `methodSignature: positional`, the overload that selects a response content type changes how some existing
-  calls compile. When the first optional argument is passed positionally and a later optional argument, such as the
-  cancellation token, is left out, `default` is ambiguous between the two overloads (CS0121), and so are a constant
-  zero (`0`, `0L`) when that argument is numeric or an enum and a target-typed `new()` when it is a class. For an
-  `object` argument (a parameter whose schema has no type), a constant zero, `default` and `new()` instead select the
-  enum overload without a diagnostic: the call sends the first member of the enum as the only Accept value and drops
-  the argument. For other argument types a literal `0` selects the enum overload. `default` calls the original method
-  when every later optional argument is passed. Name the argument (`verbose: default`, `limit: 0`, `filter: new()`) to
-  call the original method. A class written by hand that implements an SDK interface must add the overload (CS0535),
-  and one compiled against an earlier version of the SDK fails to load (`TypeLoadException`). A method group with no
-  target type (`var call = sdk.GetReportAsync;`) no longer compiles (CS8917), and looking the method up by name alone
-  (`GetMethod("GetReportAsync")`) throws `AmbiguousMatchException`; code compiled against an earlier version that
-  calls the method keeps working. Adding a second response content type to an operation adds the overload, with the
-  same effects.
+- With `methodSignature: positional`, the overload that selects a response content type changes how some existing calls
+  compile. When the first optional argument is passed positionally and a later optional argument, such as the
+  cancellation token, is left out, `default` is ambiguous between the two overloads (CS0121), and so are a constant zero
+  (`0`, `0L`) when that argument is numeric or an enum and a target-typed `new()` when it is a class. For an `object`
+  argument (a parameter whose schema has no type), a constant zero, `default` and `new()` instead select the enum
+  overload without a diagnostic: the call sends the first member of the enum as the only Accept value and drops the
+  argument. For other argument types a literal `0` selects the enum overload. Passing the later optional arguments as
+  well can resolve to either overload, depending on whether they are passed by position or by name. Name the first
+  optional argument (`verbose: default`, `limit: 0`, `filter: new()`) to call the original method. A class written by
+  hand that implements an SDK interface must add the overload (CS0535), and one compiled against an earlier version of
+  the SDK fails to load (`TypeLoadException`). A method group with no target type (`var call = sdk.GetReportAsync;`) no
+  longer compiles (CS8917), and looking the method up by name alone (`GetMethod("GetReportAsync")`) throws
+  `AmbiguousMatchException`; code compiled against an earlier version that calls the method keeps working. Adding a
+  second response content type to an operation adds the overload, with the same effects.
 - The members of an `<OpId>AcceptEnum` follow the order of the operation's response content types and take implicit
   values, so adding a content type ahead of existing ones renumbers them. Code compiled against an earlier version of
   the SDK then sends a different content type until it is rebuilt.
