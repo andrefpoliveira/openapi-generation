@@ -159,3 +159,11 @@ func (g *Generator) isCsharpV2ParamsObject() bool {
 	value, _ := g.subsystem.Config.GetLanguageConfigValue("methodSignature").(string)
 	return value != "positional"
 }
+
+func (g *Generator) isCsharpAcceptHeaderOverloadsDisabled() bool {
+	if g.target.Template != "csharp" {
+		return false
+	}
+	enabled, _ := g.subsystem.Config.GetLanguageConfigValue("acceptHeaderOverloads").(bool)
+	return !enabled
+}

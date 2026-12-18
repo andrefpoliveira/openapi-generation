@@ -613,7 +613,7 @@ func (g *Generator) handlePaths(ctx context.Context, params handlePathsParams) (
 				}
 
 				// Record acceptHeaders usage
-				if g.subsystem.Features.IsFeatureSupported(ctx, features.FeatureAcceptHeaders) && len(o.GetAcceptTypes()) > 1 {
+				if g.subsystem.Features.IsFeatureSupported(ctx, features.FeatureAcceptHeaders) && len(o.GetAcceptTypes()) > 1 && !g.isCsharpAcceptHeaderOverloadsDisabled() {
 					g.subsystem.Features.RecordFeatureUsage(ctx, features.FeatureAcceptHeaders)
 				}
 

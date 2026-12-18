@@ -314,7 +314,8 @@ wrong parameters.
   `TimeoutParam` with `params-object` (a required `timeout` argument keeps its name) and `SDKConfig.TimeoutValue` for a
   global parameter. v1 has none of these.
 - Response content type selection. An operation whose responses declare more than one content type sends them all in
-  the Accept header, the first with `q=1` and the others with `q=0`. Such an operation gets an `<OpId>AcceptEnum` in
+  the Accept header with descending weights: the first with `q=1`, the last with `q=0` and the ones between spaced
+  evenly (`q=1`, `q=0.7`, `q=0` for three). Such an operation gets an `<OpId>AcceptEnum` in
   the request models' namespace with one member per content type, named after it (`application/json` is
   `ApplicationJson`, `*/*` is `Any`); media type parameters are dropped, so `text/json` and `text/json; charset=utf-8`
   share one member. A selected member is sent as the only Accept value, without a weight, on every attempt and on
@@ -544,8 +545,13 @@ the cancellation token, defaulted string path parameters and defaulted global pa
   (CS0121), and so is a literal `0` when that argument is numeric or an enum; for other argument types a literal `0`
   selects the enum overload. Name the argument (`verbose: default`, `limit: 0`) to call the original method. A class
   written by hand that implements an SDK interface must add the overload (CS0535), and one compiled against an earlier
-  version of the SDK fails to load (`TypeLoadException`). Adding a second response content type to an operation adds
-  the overload, with the same effects.
+  version of the SDK fails to load (`TypeLoadException`). A method group with no target type
+  (`var call = sdk.GetReportAsync;`) no longer compiles (CS8917), and looking the method up by name alone
+  (`GetMethod("GetReportAsync")`) throws `AmbiguousMatchException`; code compiled against an earlier version that calls
+  the method keeps working. Adding a second response content type to an operation adds the overload, with the same
+  effects.
+- With `responseFormat: flat`, a paginated operation whose success responses declare more than one content type does
+  not compile (CS0103, CS1061). v1 fails the same way.
 - Two models whose namespace and class name join to the same text, such as `Models.V1.Shared.Widget` and
   `Models.V1.SharedWidget`, fail generation with `JsonTypeInfo name … maps to both …` when both appear in lists, maps,
   nullable values or optional nullable properties.

@@ -34,15 +34,16 @@ csharp:
 	type step struct {
 		option      string
 		wantEnabled bool
+		wantVersion string
 	}
 	cases := []struct {
 		name  string
 		steps []step
 	}{
-		{name: "omitted in a new SDK", steps: []step{{omitted, true}, {untouched, true}}},
-		{name: "omitted in an existing SDK", steps: []step{{disabled, false}, {omitted, false}}},
-		{name: "enabled in an existing SDK", steps: []step{{disabled, false}, {enabled, true}, {untouched, true}}},
-		{name: "disabled in a new SDK", steps: []step{{disabled, false}, {untouched, false}}},
+		{name: "omitted in a new SDK", steps: []step{{omitted, true, "0.0.1"}, {untouched, true, "0.0.1"}}},
+		{name: "omitted in an existing SDK", steps: []step{{disabled, false, "0.0.1"}, {omitted, false, "0.0.1"}}},
+		{name: "enabled in an existing SDK", steps: []step{{disabled, false, "0.0.1"}, {enabled, true, "0.1.0"}, {untouched, true, "0.1.0"}}},
+		{name: "disabled in a new SDK", steps: []step{{disabled, false, "0.0.1"}, {untouched, false, "0.0.1"}}},
 	}
 
 	for _, tc := range cases {
@@ -68,15 +69,20 @@ csharp:
 
 				saved, err = os.ReadFile(genYaml)
 				require.NoError(t, err)
+				require.Contains(t, string(saved), "  version: "+step.wantVersion+"\n", "step %d", i)
+				lock, err := os.ReadFile(filepath.Join(sdkDir, ".speakeasy", "gen.lock"))
+				require.NoError(t, err)
 				sdk, err := os.ReadFile(filepath.Join(sdkDir, "src", "Widgets", "SDK.cs"))
 				require.NoError(t, err)
 				enum := filepath.Join(sdkDir, "src", "Widgets", "Models", "Requests", "GetWidgetAcceptEnum.cs")
 				if step.wantEnabled {
 					require.Contains(t, string(saved), enabled, "step %d", i)
+					require.Contains(t, string(lock), "    acceptHeaders: ", "step %d", i)
 					require.FileExists(t, enum, "step %d", i)
 					require.Contains(t, string(sdk), "GetWidgetAcceptEnum acceptHeaderOverride", "step %d", i)
 				} else {
 					require.Contains(t, string(saved), disabled, "step %d", i)
+					require.NotContains(t, string(lock), "acceptHeaders", "step %d", i)
 					require.NoFileExists(t, enum, "step %d", i)
 					require.NotContains(t, string(sdk), "acceptHeaderOverride2", "step %d", i)
 					require.NotContains(t, string(sdk), "AcceptEnum acceptHeaderOverride", "step %d", i)
@@ -84,4 +90,34 @@ csharp:
 			}
 		})
 	}
+}
+
+func TestCsharpV2RecordsAcceptHeadersUsage(t *testing.T) {
+	spec, err := os.ReadFile(filepath.Join("testdata", "csharp-accept-header-override", "openapi.yaml"))
+	require.NoError(t, err)
+
+	sdkDir := t.TempDir()
+	genYaml := filepath.Join(sdkDir, ".speakeasy", "gen.yaml")
+	require.NoError(t, os.MkdirAll(filepath.Dir(genYaml), 0o755))
+	require.NoError(t, os.WriteFile(genYaml, []byte(`configVersion: 2.0.0
+generation:
+  sdkClassName: SDK
+csharp:
+  version: 0.0.1
+  templateVersion: v2
+  packageName: Widgets
+  dotnetVersion: net8.0
+`), 0o644))
+
+	generator, err := generate.New()
+	require.NoError(t, err)
+	ctx := generationaccess.WithDirect(context.Background(), generationaccess.ElectAGPL())
+	require.Empty(t, generator.Generate(ctx, spec, "openapi.yaml", "csharp", sdkDir, false, false))
+
+	saved, err := os.ReadFile(genYaml)
+	require.NoError(t, err)
+	require.NotContains(t, string(saved), "acceptHeaderOverloads")
+	lock, err := os.ReadFile(filepath.Join(sdkDir, ".speakeasy", "gen.lock"))
+	require.NoError(t, err)
+	require.Contains(t, string(lock), "    acceptHeaders: ")
 }
