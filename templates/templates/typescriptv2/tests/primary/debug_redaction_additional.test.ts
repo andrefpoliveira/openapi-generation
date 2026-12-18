@@ -160,5 +160,89 @@ test("each retry logs the final SDK hook headers and URL", async () => {
   expect(result.token?.token).toBe("probe-result");
   expect(wire).toEqual(["probe-0", "probe-1"]);
   expect(output().match(/\?\[REDACTED\]/g)).toHaveLength(4);
-  expect(output()).not.toMatch(/probe-(0|1|hook)/);
+  expect(output()).not.toMatch(/probe-/);
 });
+
+test("redacts marked wire fields on both sides without changing payloads", async () => {
+  const { logger, output } = capture();
+  let wire = "";
+  const sdk = new SDK({
+    debugLogger: logger,
+    httpClient: new HTTPClient({
+      fetcher: async (input) => {
+        wire = await (input as Request).text();
+        return Response.json({
+          ...JSON.parse(wire),
+          nested: { "wire-code": "probe-return", label: "readable-response" },
+          labels: { visible: "declared", dynamic: "probe-map" },
+          unrelated: { value: "ordinary" },
+        });
+      },
+    }),
+  });
+  const result = await sdk.sensitiveBodies.redaction(
+    {
+      name: "example",
+      nested: { passphrase: "probe-request", label: "readable-request" },
+      items: [{ value: "probe-array" }],
+      whole: { value: "probe-whole" },
+      tree: { children: [{ value: "probe-recursive" }] },
+      secretOrText: { value: "probe-union" },
+      secretOrFlag: false,
+      tokensOrLabel: { label: "safe-union" },
+    },
+    { extraBody: { clientSecrets: [123, "probe-extra"] } },
+  );
+  expect(wire).toContain('"wire-code":"probe-request"');
+  expect(wire).toContain("probe-extra");
+  expect(result.sensitiveBodyPayload?.nested?.passphrase).toBe("probe-return");
+  expect(result.sensitiveBodyPayload?.items?.[0]?.value).toBe("probe-array");
+  expect(output()).not.toContain("probe-");
+  for (const text of [
+    "readable-request",
+    "readable-response",
+    "declared",
+    "ordinary",
+    "safe-union",
+    "wire-code",
+    "[REDACTED]",
+  ]) {
+    expect(output()).toContain(text);
+  }
+});
+
+test.each([{ queryKey: "probe-query" }, { tenantKey: "probe-header" }])(
+  "pagination follows masked cursors with %o",
+  async (security) => {
+    const { logger, output } = capture();
+    const requests: Request[] = [];
+    const sdk = new SDK({
+      debugLogger: logger,
+      httpClient: new HTTPClient({
+        fetcher: async (input) => {
+          requests.push(input as Request);
+          return Response.json(
+            requests.length === 1
+              ? { nextPageToken: "probe-cursor", tokenCount: 2 }
+              : {},
+            {
+              headers: { "x-tenant-auth": "probe-response" },
+            },
+          );
+        },
+      }),
+    });
+    const page = await sdk.sensitiveBodies.listDiagnosticPages(security);
+    expect(page.object?.nextPageToken).toBe("probe-cursor");
+    await page.next();
+    expect(requests).toHaveLength(2);
+    expect(requests[1]?.url).toContain("pageToken=probe-cursor");
+    if (security.queryKey)
+      expect(requests[0]?.url).toContain("session=probe-query");
+    else expect(requests[0]?.headers.get("x-tenant-auth")).toBe("probe-header");
+    expect(output()).not.toContain("probe-");
+    expect(output()).toContain("nextPageToken: '[REDACTED]'");
+    expect(output()).toContain("tokenCount: 2");
+    expect(output()).toContain("x-tenant-auth: [REDACTED]");
+  },
+);

@@ -1,0 +1,69 @@
+overlay: 1.0.0
+info:
+  title: TypeScript diagnostic fixtures
+  version: 0.0.0
+actions:
+  - target: $.components.schemas.SensitiveBodyNested.properties
+    update:
+      value:
+        type: string
+        x-speakeasy-param-sensitive: true
+      wire-code:
+        type: string
+        format: password
+        x-speakeasy-name-override: passphrase
+  - target: $.components.schemas.SensitiveBodyTree.properties
+    update:
+      value:
+        type: string
+        x-speakeasy-param-sensitive: true
+  - target: $.components.schemas.SensitiveBodyError.properties
+    update:
+      value:
+        type: string
+        x-speakeasy-param-sensitive: true
+  - target: $.components.securitySchemes
+    update:
+      tenantKey:
+        type: apiKey
+        in: header
+        name: X-Tenant-Auth
+      queryKey:
+        type: apiKey
+        in: query
+        name: session
+  - target: $.paths
+    update:
+      /diagnostics/pages:
+        get:
+          operationId: listDiagnosticPages
+          x-speakeasy-group: sensitiveBodies
+          description: Cursor pagination with alternative header and query credentials.
+          security:
+            - tenantKey: []
+            - queryKey: []
+          parameters:
+            - name: pageToken
+              in: query
+              schema:
+                type: string
+          x-speakeasy-pagination:
+            type: cursor
+            inputs:
+              - name: pageToken
+                in: parameters
+                type: cursor
+            outputs:
+              nextCursor: $.nextPageToken
+          responses:
+            "200":
+              description: Page with an optional continuation token
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      nextPageToken:
+                        type: string
+                      tokenCount:
+                        type: integer

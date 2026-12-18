@@ -367,7 +367,7 @@ export class ClientSDK {
           attempt = new Request(cloned, { signal: combined });
         }
         const req = await this.{{$hooks}}.beforeRequest(context, attempt)
-        const log = this.{{$logger}} && debugAttempt(this.{{$logger}}, req);
+        const log = this.{{$logger}} && debugAttempt(this.{{$logger}}, req, context.{{constants.hookContext.operationID}});
         if (log) await log();
 
         let response = await this.{{$httpClient}}.request(req);

@@ -240,6 +240,21 @@ function allOperations(
 }
 registerTemplateFunc("allOperations", allOperations);
 
+function collectSensitiveBodyGraphs(operations: Operation[]) {
+  return operations
+    .map((op) => ({
+      operationID: op.ID,
+      request: op.SensitiveRequestBodyGraph(),
+      response: op.SensitiveResponseBodyGraph(),
+    }))
+    .filter(({ request, response }) => request || response)
+    .sort((a, b) =>
+      JSON.stringify(a.operationID).localeCompare(
+        JSON.stringify(b.operationID),
+      ),
+    );
+}
+
 function hasAnyRedactGraphs(): boolean {
   return allOperations().some((op) => op.HasSensitiveBodies());
 }

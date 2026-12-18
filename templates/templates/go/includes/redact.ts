@@ -35,14 +35,11 @@ function templateRedactGraphs(): {
   Request: string;
   Response: string;
 }[] {
-  return allOperations()
-    .filter((op) => op.HasSensitiveBodies())
-    .map((op) => ({
-      OperationID: JSON.stringify(op.ID),
-      Request: renderRedactGraph(op.SensitiveRequestBodyGraph()),
-      Response: renderRedactGraph(op.SensitiveResponseBodyGraph()),
-    }))
-    .sort((a, b) => a.OperationID.localeCompare(b.OperationID));
+  return collectSensitiveBodyGraphs(allOperations()).map((op) => ({
+    OperationID: JSON.stringify(op.operationID),
+    Request: renderRedactGraph(op.request),
+    Response: renderRedactGraph(op.response),
+  }));
 }
 registerTemplateFunc("templateRedactGraphs", templateRedactGraphs);
 

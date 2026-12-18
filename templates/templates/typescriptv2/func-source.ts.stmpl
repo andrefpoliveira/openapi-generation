@@ -509,7 +509,7 @@ async function $do(
     {{- else }}
     {{constants.hookContext.baseURL}}: options?.{{constants.serverURL}} ?? {{funcLocal "client"}}._baseURL ?? "",
     {{- end -}}
-    {{constants.hookContext.operationID}}: "{{$op.ID}}",
+    {{constants.hookContext.operationID}}: {{stringify $op.ID}},
     {{constants.hookContext.oAuth2Scopes}}: {{templateOAuth2Scopes $op}},
     {{- if $op.Webhook }}
     {{constants.hookContext.webhookRecipient}}: {{funcLocal "recipient"}},
