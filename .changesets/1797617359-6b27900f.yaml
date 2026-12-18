@@ -1,0 +1,24 @@
+id: 1797617359-6b27900f
+features:
+    - core
+targets:
+    - cli
+    - csharp
+    - csharpv2
+    - go
+    - javav2
+    - mcp-typescript
+    - mockserver
+    - php
+    - postman
+    - pythonv2
+    - ruby
+    - rust
+    - terraform
+    - typescriptv2
+    - unity
+type: feat
+bump: minor
+description: add the qualified nameResolution mode, which names inline schemas from their property path starting at the nearest named schema
+author: 2ynn
+date: "2026-12-18"

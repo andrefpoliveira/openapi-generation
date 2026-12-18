@@ -1,0 +1,10 @@
+id: 1797611170-e3a21858
+features:
+    - core
+targets:
+    - terraform
+type: fix
+bump: patch
+description: suffix types file names that end in a Go build constraint such as _js, _amd64, _linux_arm64 or _test
+author: 2ynn
+date: "2026-12-18"

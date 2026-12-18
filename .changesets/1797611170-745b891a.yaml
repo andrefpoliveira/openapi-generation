@@ -1,0 +1,10 @@
+id: 1797611170-745b891a
+features:
+    - errors
+targets:
+    - csharp
+type: fix
+bump: patch
+description: qualify models named like an error payload type where the short name binds to the errors class or is ambiguous
+author: 2ynn
+date: "2026-12-18"
