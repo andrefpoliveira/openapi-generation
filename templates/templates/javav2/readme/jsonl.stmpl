@@ -8,6 +8,10 @@ Here's an example of consuming a JSONL stream:
 #### Asynchronous JSONL Streaming
 An asynchronous SDK client is also available for JSONL streaming. It returns a [`CompletableFuture`][comp-fut] that completes with the same blocking `JsonLStream<T>` iterator once the stream is connected. See [Asynchronous Support](#asynchronous-support) for more details.
 {{templateUsageSection "jsonl" "" nil nil nil true}}
+    {{- if acceptOverrideReachesMixedJsonLStream}}
+
+For operations that can respond with either a JSON stream or another media type, the asynchronous client always returns a `JsonLStream`, which can only read a JSON stream response. To receive a response of another media type, such as JSON, call the operation with the synchronous client.
+    {{- end}}
 
 [jsonl-format]: https://jsonlines.org/
 [x-ndjson]: https://github.com/ndjson/ndjson-spec
@@ -16,6 +20,10 @@ An asynchronous SDK client is also available for JSONL streaming. It returns a [
 #### Reactive Streams Interoperability
 An asynchronous SDK client is also available for JSONL streaming that returns a [`Flow.Publisher<T>`][flow-pub]. See [Asynchronous Support](#asynchronous-support) for more details on async benefits and reactive library integration.
 {{templateUsageSection "jsonl" "" nil nil nil true}}
+    {{- if acceptOverrideReachesMixedJsonLStream}}
+
+For operations that can respond with either a JSON stream or another media type, subscribing to the returned `EventStream` can only read a JSON stream response. To receive a response of another media type, such as JSON, read it from the `EventStream`'s `body()` future instead of subscribing.
+    {{- end}}
 
 [jsonl-format]: https://jsonlines.org/
 [x-ndjson]: https://github.com/ndjson/ndjson-spec

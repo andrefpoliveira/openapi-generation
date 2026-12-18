@@ -57,8 +57,12 @@ function acceptOverrideHasNonJSONChoice(operation: Operation): boolean {
   );
 }
 
+function anyOperation(predicate: (operation: Operation) => boolean): boolean {
+  return getUniqueOperations(context.Global.AST.MainSDK).some(predicate);
+}
+
 function acceptOverrideReachesNonJSONPages(): boolean {
-  return getUniqueOperations(context.Global.AST.MainSDK).some(
+  return anyOperation(
     (operation) =>
       !!operation.Response?.Type?.Extensions?.Pagination &&
       acceptOverrideHasNonJSONChoice(operation),
@@ -71,7 +75,7 @@ registerTemplateFunc(
 );
 
 function acceptOverrideReachesMixedEventStream(): boolean {
-  return getUniqueOperations(context.Global.AST.MainSDK).some(
+  return anyOperation(
     (operation) => isSSEOperation(operation) && hasAcceptOverride(operation),
   );
 }
@@ -79,6 +83,20 @@ function acceptOverrideReachesMixedEventStream(): boolean {
 registerTemplateFunc(
   "acceptOverrideReachesMixedEventStream",
   acceptOverrideReachesMixedEventStream,
+);
+
+function acceptOverrideReachesMixedJsonLStream(): boolean {
+  return anyOperation(
+    (operation) =>
+      !!operation.Response?.Type &&
+      isJsonLStreamResponse(operation.Response.Type) &&
+      hasAcceptOverride(operation),
+  );
+}
+
+registerTemplateFunc(
+  "acceptOverrideReachesMixedJsonLStream",
+  acceptOverrideReachesMixedJsonLStream,
 );
 
 let acceptEnumClassNamesCache: Map<string, string> | undefined;

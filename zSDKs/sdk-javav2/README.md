@@ -1008,6 +1008,8 @@ public class Application {
 
 ```
 
+For operations that can respond with either server-sent events or another media type, subscribing to the returned `EventStream` can only read a `text/event-stream` response. To receive a response of another media type, such as JSON, read it from the `EventStream`'s `body()` future instead of subscribing.
+
 [mdn-sse]: https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events
 [flow-pub]: https://docs.oracle.com/javase/9/docs/api/java/util/concurrent/Flow.Publisher.html
 <!-- End Server-sent event streaming [eventstream] -->
