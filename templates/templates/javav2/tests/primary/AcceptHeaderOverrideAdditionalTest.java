@@ -236,10 +236,10 @@ public class AcceptHeaderOverrideAdditionalTest {
                 .header("Accept", "text/plain")
                 .call();
         sdk.acceptOverrides().acceptOverrideSingle().call();
-        sdk.acceptOverrides().acceptOverrideSingle().header("aCCept", "application/json").call();
+        sdk.acceptOverrides().acceptOverrideSingle().header("aCCept", "application/problem+json").call();
 
         assertEquals(
-                List.of(List.of("text/plain"), List.of("application/json"), List.of("application/json")),
+                List.of(List.of("text/plain"), List.of("application/json"), List.of("application/problem+json")),
                 acceptValues());
     }
 
@@ -289,7 +289,7 @@ public class AcceptHeaderOverrideAdditionalTest {
                 .collect(Collectors.toList());
 
         assertEquals(List.of(1L, 2L, 3L), items);
-        assertTrue(captured.size() >= 2);
+        assertEquals(3, captured.size());
         captured.forEach(c -> assertEquals(List.of(PAGE_MEDIA_TYPE), c.accept));
     }
 
@@ -303,7 +303,7 @@ public class AcceptHeaderOverrideAdditionalTest {
                 .block();
 
         assertEquals(List.of(1L, 2L, 3L), items);
-        assertTrue(captured.size() >= 2);
+        assertEquals(3, captured.size());
         captured.forEach(c -> assertEquals(List.of(PAGE_MEDIA_TYPE), c.accept));
     }
 

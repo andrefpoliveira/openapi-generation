@@ -197,7 +197,7 @@ public class AcceptHeaderOverrideAdditionalTest {
                 .collect(Collectors.toList());
 
         assertEquals(Arrays.asList(1L, 2L, 3L), items);
-        assertTrue(captured.size() >= 2);
+        assertEquals(3, captured.size());
         for (Captured c : captured) {
             assertEquals(single(PAGE_MEDIA_TYPE), c.accept);
         }
@@ -213,7 +213,7 @@ public class AcceptHeaderOverrideAdditionalTest {
                 .collect(Collectors.toList());
 
         assertEquals(Arrays.asList(1L, 2L, 3L), items);
-        assertTrue(captured.size() >= 2);
+        assertEquals(3, captured.size());
         for (Captured c : captured) {
             assertEquals(single(PAGE_MEDIA_TYPE), c.accept);
         }

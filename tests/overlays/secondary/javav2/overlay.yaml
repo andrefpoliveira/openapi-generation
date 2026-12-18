@@ -47,3 +47,48 @@ actions:
                       - delay_seconds
             "400":
               description: Invalid delay seconds parameter
+  - target: $.components.schemas
+    update:
+      AcceptOverridePage:
+        type: object
+        required:
+          - items
+        properties:
+          items:
+            type: array
+            items:
+              type: integer
+  - target: $.paths
+    update:
+      /acceptOverrides/paged:
+        get:
+          operationId: acceptOverridePaged
+          description: |-
+            Page-numbered pagination whose pages can be returned as two JSON
+            media types. A per-call Accept override must apply to every page
+            request, including those made by the asynchronous paginated methods.
+          tags:
+            - acceptOverrides
+          parameters:
+            - name: page
+              in: query
+              schema:
+                type: integer
+          x-speakeasy-pagination:
+            type: offsetLimit
+            inputs:
+              - name: page
+                in: parameters
+                type: page
+            outputs:
+              results: $.items
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/AcceptOverridePage"
+                application/vnd.acme.page+json:
+                  schema:
+                    $ref: "#/components/schemas/AcceptOverridePage"

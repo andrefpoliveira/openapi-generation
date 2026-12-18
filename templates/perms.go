@@ -1272,6 +1272,7 @@ var fileMode = map[string]fs.FileMode{
 	"templates/javav2/tests/resources/primary":                                                                     0o20000000755,
 	"templates/javav2/tests/resources/primary/testUpload.json":                                                     0o644,
 	"templates/javav2/tests/secondary":                                                                             0o20000000755,
+	"templates/javav2/tests/secondary/AcceptHeaderOverrideAdditionalTest.java":                                     0o644,
 	"templates/javav2/tests/secondary/AsyncAdditionalTest.java":                                                    0o644,
 	"templates/javav2/tests/secondary/AuthAdditionalTest.java":                                                     0o644,
 	"templates/javav2/tests/secondary/Helpers.java":                                                                0o644,
