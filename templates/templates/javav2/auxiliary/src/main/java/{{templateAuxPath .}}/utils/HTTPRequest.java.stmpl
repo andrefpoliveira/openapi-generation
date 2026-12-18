@@ -30,6 +30,9 @@ public class HTTPRequest {
     private final Map<String, List<String>> headers = new HashMap<>();
     private Optional<SerializedBody> body = Optional.empty(); // mutable
     private Optional<Duration> timeout = Optional.empty();
+{{- if $okHttp}}
+    private boolean streaming;
+{{- end}}
 
     public HTTPRequest(String baseURL, String method) {
         Utils.checkNotNull(baseURL, "baseURL");
@@ -48,6 +51,13 @@ public class HTTPRequest {
         this.timeout = timeout;
         return this;
     }
+{{- if $okHttp}}
+
+    public HTTPRequest streaming(boolean streaming) {
+        this.streaming = streaming;
+        return this;
+    }
+{{- end}}
     
     public HTTPRequest addHeader(String key, String value) {
         List<String> headerValues = headers.get(key);
@@ -94,6 +104,7 @@ public class HTTPRequest {
         } catch (URISyntaxException e) {
             throw new RuntimeException(e);
         }
+        requestBuilder.streaming(streaming);
 {{- else}}
         HttpRequest.Builder requestBuilder = HttpRequest.newBuilder();
 

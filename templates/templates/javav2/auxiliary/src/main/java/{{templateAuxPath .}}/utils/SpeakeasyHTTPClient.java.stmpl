@@ -65,7 +65,7 @@ public class SpeakeasyHTTPClient implements HTTPClient {
             .build();
 
     private static final Set<String> STREAMING_MEDIA_TYPES =
-            {{/* Generated SSE / NDJSON / JSONL operations always include their streaming media type in Accept. */}}
+            {{/* Accept-based detection covers requests without the streaming flag, such as ones built outside generated operations. */}}
             {{jdkCompat "Set.of"}}("text/event-stream", "application/x-ndjson", "application/jsonl");
 
     private static boolean isStreamingMediaType(String value) {
@@ -83,9 +83,10 @@ public class SpeakeasyHTTPClient implements HTTPClient {
             .build();
 
     private OkHttpClient asyncCallClient(HttpRequest request) {
-        boolean streaming = request.headers().get("Accept").stream()
-                .flatMap(value -> Arrays.stream(value.split(",")))
-                .anyMatch(SpeakeasyHTTPClient::isStreamingMediaType);
+        boolean streaming = request.streaming()
+                || request.headers().get("Accept").stream()
+                        .flatMap(value -> Arrays.stream(value.split(",")))
+                        .anyMatch(SpeakeasyHTTPClient::isStreamingMediaType);
         return streaming ? streamingClient : client;
     }
 

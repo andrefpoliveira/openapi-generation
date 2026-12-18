@@ -22,13 +22,16 @@ public final class HttpRequest {
     private final Headers headers;
     private final Optional<HttpBody> body;
     private final Optional<Duration> timeout;
+    private final boolean streaming;
 
-    private HttpRequest(String method, URI uri, Headers headers, Optional<HttpBody> body, Optional<Duration> timeout) {
+    private HttpRequest(String method, URI uri, Headers headers, Optional<HttpBody> body, Optional<Duration> timeout,
+            boolean streaming) {
         this.method = method;
         this.uri = uri;
         this.headers = headers;
         this.body = body;
         this.timeout = timeout;
+        this.streaming = streaming;
     }
 
     /**
@@ -62,6 +65,16 @@ public final class HttpRequest {
         return timeout;
     }
 
+    /**
+     * Returns whether the response is expected to be a stream (server-sent
+     * events or JSON Lines) that can stay idle between messages. The SDK's
+     * asynchronous client disables the read timeout for such requests; the
+     * overall call timeout still applies.
+     */
+    public boolean streaming() {
+        return streaming;
+    }
+
     public static Builder builder() {
         return new Builder();
     }
@@ -76,6 +89,7 @@ public final class HttpRequest {
         b.headers = copyOf(headers);
         b.body = body;
         b.timeout = timeout;
+        b.streaming = streaming;
         return b;
     }
 
@@ -97,6 +111,7 @@ public final class HttpRequest {
         private Headers headers = new Headers();
         private Optional<HttpBody> body = Optional.empty();
         private Optional<Duration> timeout = Optional.empty();
+        private boolean streaming;
 
         private Builder() {
         }
@@ -164,11 +179,16 @@ public final class HttpRequest {
             return this;
         }
 
+        public Builder streaming(boolean streaming) {
+            this.streaming = streaming;
+            return this;
+        }
+
         public HttpRequest build() {
             if (uri == null) {
                 throw new IllegalStateException("uri must be set");
             }
-            return new HttpRequest(method, uri, copyOf(headers), body, timeout);
+            return new HttpRequest(method, uri, copyOf(headers), body, timeout, streaming);
         }
     }
 }

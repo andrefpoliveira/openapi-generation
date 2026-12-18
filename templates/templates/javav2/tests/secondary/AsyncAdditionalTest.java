@@ -559,17 +559,76 @@ public class AsyncAdditionalTest {
         // unary calls stay on the default client with its read timeout intact
         assertTrue(selectedReadTimeoutMillis(httpClient, selector, "application/json") > 0,
                 "unary Accept should select the default client (non-zero read timeout)");
+        assertTrue(selectedReadTimeoutMillis(httpClient, selector, "*/*") > 0,
+                "a wildcard Accept without the streaming flag should keep the read timeout");
+        // the streaming flag selects the streaming client whatever the Accept value, and survives toBuilder()
+        HttpRequest flagged = acceptRequest("*/*").toBuilder().streaming(true).build();
+        assertTrue(flagged.toBuilder().build().streaming());
+        assertEquals(0, selectedReadTimeoutMillis(httpClient, selector, flagged.toBuilder().build()));
+        assertEquals(0, selectedReadTimeoutMillis(httpClient, selector,
+                acceptRequest("text/*").toBuilder().streaming(true).build()));
     }
 
-    private static int selectedReadTimeoutMillis(SpeakeasyHTTPClient httpClient,
-            java.lang.reflect.Method selector, String accept) throws Exception {
-        HttpRequest request = HttpRequest.builder()
+    private static HttpRequest acceptRequest(String accept) {
+        return HttpRequest.builder()
                 .method("GET")
                 .uri(java.net.URI.create(HTTPBIN_URL))
                 .header("Accept", accept)
                 .build();
+    }
+
+    private static int selectedReadTimeoutMillis(SpeakeasyHTTPClient httpClient,
+            java.lang.reflect.Method selector, String accept) throws Exception {
+        return selectedReadTimeoutMillis(httpClient, selector, acceptRequest(accept));
+    }
+
+    private static int selectedReadTimeoutMillis(SpeakeasyHTTPClient httpClient,
+            java.lang.reflect.Method selector, HttpRequest request) throws Exception {
         okhttp3.OkHttpClient selected = (okhttp3.OkHttpClient) selector.invoke(httpClient, request);
         return selected.readTimeoutMillis();
+    }
+
+    @Test
+    @Timeout(value = 30, unit = TimeUnit.SECONDS)
+    public void testStreamingFlagReachesSubclassedClientWithRawAccept() throws Exception {
+        // a raw Accept replaces the generated default, so streaming operations
+        // must still be marked as streaming for the client to disable the read
+        // timeout, and a subclass overriding sendAsync(HttpRequest) must still
+        // intercept them
+        AtomicReference<HttpRequest> intercepted = new AtomicReference<>();
+        SpeakeasyHTTPClient customClient = new SpeakeasyHTTPClient() {
+            @Override
+            public CompletableFuture<HttpResponse<InputStream>> sendAsync(HttpRequest request) {
+                intercepted.set(request);
+                return super.sendAsync(request);
+            }
+        };
+        SDK s = SDK.builder().serverURL(HTTPBIN_URL).client(customClient).build();
+
+        try (EventStream<JsonEvent> events = s.toAsync().eventstreams().json()
+                .header("Accept", "*/*")
+                .call()
+                .get(10, TimeUnit.SECONDS)) {
+            assertTrue(intercepted.get().streaming(), "SSE request should carry the streaming flag");
+            assertEquals(List.of("*/*"), intercepted.get().headers().get("Accept"));
+        }
+
+        intercepted.set(null);
+        try (JsonLStream<JsonlStreamResponseBody> events = s.toAsync().jsonl().jsonlStream()
+                .header("Accept", "*/*")
+                .call()
+                .get(10, TimeUnit.SECONDS)) {
+            assertTrue(intercepted.get().streaming(), "JSONL request should carry the streaming flag");
+        }
+
+        intercepted.set(null);
+        ResponseBodyBytesGetResponse res = s.toAsync().responseBodies()
+                .responseBodyBytesGet()
+                .header("Accept", "*/*")
+                .call()
+                .get(10, TimeUnit.SECONDS);
+        res.bytes().close();
+        assertFalse(intercepted.get().streaming(), "unary request should not carry the streaming flag");
     }
 
     @Test
