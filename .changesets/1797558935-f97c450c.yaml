@@ -1,0 +1,10 @@
+id: 1797558935-f97c450c
+features:
+    - core
+targets:
+    - javav2
+type: fix
+bump: patch
+description: an Accept header set on a request builder now replaces the generated default instead of being sent alongside it
+author: 2ynn
+date: "2026-12-17"
