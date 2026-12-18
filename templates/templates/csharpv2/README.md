@@ -313,19 +313,13 @@ wrong parameters.
   `TimeoutParam` with `params-object` (a required `timeout` argument keeps its name) and `SDKConfig.TimeoutValue` for a
   global parameter. v1 has none of these.
 - Response content type selection. An operation whose responses declare more than one content type sends them all in
-  the Accept header with descending weights. The first gets `q=1` and the last gets `q=0`. For three content types,
-  the weights are `q=1`, `q=0.7` and `q=0`. Such an operation gets an `<OpId>AcceptEnum` in
-  the request models' namespace with one member per content type, named after it (`application/json` is
-  `ApplicationJson`, `*/*` is `Any`); media type parameters are dropped, so `text/json` and `text/json; charset=utf-8`
-  share one member. A selected member is sent as the only Accept value, without a weight, on every attempt and on
-  every page a paginated response fetches; the response is read by its `Content-Type` as before. With
-  `params-object` the selection is the last `<OpId>Options` member, `AcceptHeaderOverride`, and no method signature
-  changes. With `positional` each such operation gets one more overload of its method, which takes the enum as a
-  required argument after the required arguments; body-variant overloads have no such overload. v1 generates the same
-  enum and overload with `acceptHeaderOverloads: true`. An operation with a
-  single content type gets neither. Names never replace existing ones: the enum gets a numeric suffix when a model has
-  its name (`GetReportAcceptEnum2`), and so does the argument when a parameter is named `acceptHeaderOverride`
-  (`acceptHeaderOverride2`); the options member becomes `AcceptHeaderOverrideParam`.
+  the Accept header, weighted from `q=1` down to `q=0`. It gets an `<OpId>AcceptEnum` in the request models' namespace
+  with one member per content type (`application/json` is `ApplicationJson`, `*/*` is `Any`; media type parameters are
+  dropped). A selected member is sent as the only Accept value on every attempt and every page. With `params-object`
+  the selection is the `AcceptHeaderOverride` member of `<OpId>Options`; with `positional` the method gets one overload
+  that takes the enum after the required arguments, except for body-variant overloads. v1 does the same with
+  `acceptHeaderOverloads: true`. Colliding names get a numeric suffix (`GetReportAcceptEnum2`,
+  `acceptHeaderOverride2`), and the options member becomes `AcceptHeaderOverrideParam`.
 - Serialization. Models carry System.Text.Json attributes (`[JsonPropertyName]`, `[JsonRequired]`,
   `[JsonConverter]`) and are serialized through source-generated contracts.
   `<Package>.Utils.Json.JsonSerialization.Serialize` / `Deserialize<T>` replace `JsonConvert` with the SDK's settings;
@@ -539,25 +533,19 @@ the cancellation token, defaulted string path parameters and defaulted global pa
   `urlString`, `httpRequest`, `httpResponse`, `hookCtx`, `contentType`) collides with it (CS0136, CS0841). A model named
   `HTTPMetadata` fails generation. v1 fails the same way for `Exception`, `RetryConfig`, `HTTPMetadata`, the keywords,
   the `object` members and `cancellationToken`.
-- With `methodSignature: positional`, the overload that selects a response content type changes how some existing calls
-  compile. When the first optional argument is passed positionally and a later optional argument, such as the
-  cancellation token, is left out, `default` is ambiguous between the two overloads (CS0121), and so are a constant zero
-  (`0`, `0L`) when that argument is numeric or an enum and a target-typed `new()` when it is a class. For an `object`
-  argument (a parameter whose schema has no type), a constant zero, `default` and `new()` instead select the enum
-  overload without a diagnostic: the call sends the first member of the enum as the only Accept value and drops the
-  argument. For other argument types a literal `0` selects the enum overload. Passing the later optional arguments as
-  well can resolve to either overload, depending on whether they are passed by position or by name. Name the first
-  optional argument (`verbose: default`, `limit: 0`, `filter: new()`) to call the original method. A class written by
-  hand that implements an SDK interface must add the overload (CS0535), and one compiled against an earlier version of
-  the SDK fails to load (`TypeLoadException`). A method group with no target type (`var call = sdk.GetReportAsync;`) no
-  longer compiles (CS8917), and looking the method up by name alone (`GetMethod("GetReportAsync")`) throws
-  `AmbiguousMatchException`; code compiled against an earlier version that calls the method keeps working. Adding a
-  second response content type to an operation adds the overload, with the same effects.
-- The members of an `<OpId>AcceptEnum` follow the order of the operation's response content types and take implicit
-  values, so adding a content type ahead of existing ones renumbers them. Code compiled against an earlier version of
-  the SDK then sends a different content type until it is rebuilt.
+- With `methodSignature: positional`, the selection overload changes how some calls compile when the first optional
+  argument is passed positionally and a later one is left out. `default`, a constant zero for a numeric or enum
+  argument and `new()` for a class argument are ambiguous (CS0121). For an `object` argument (a schema with no type)
+  they select the enum overload without a diagnostic, which sends the first content type and drops the argument; a
+  literal `0` does the same for other types. Passing the later arguments too can resolve either way. Name the first
+  optional argument (`verbose: default`, `limit: 0`, `filter: new()`) to call the original method. Classes that
+  implement an SDK interface by hand must add the overload (CS0535), and ones compiled against an earlier version fail
+  to load (`TypeLoadException`). Compiled callers keep working. Adding a second response content type to an operation
+  has the same effects.
+- `<OpId>AcceptEnum` members follow the order of the response content types, so adding one ahead of existing ones
+  renumbers them: code compiled against an earlier version sends a different content type until rebuilt.
 - With `responseFormat: flat`, a paginated operation whose success responses declare more than one content type does
-  not compile (CS0103, CS1061). v1 fails the same way.
+  not compile (CS0103, CS1061), in v1 as well.
 - Two models whose namespace and class name join to the same text, such as `Models.V1.Shared.Widget` and
   `Models.V1.SharedWidget`, fail generation with `JsonTypeInfo name … maps to both …` when both appear in lists, maps,
   nullable values or optional nullable properties.
