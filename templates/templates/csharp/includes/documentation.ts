@@ -235,7 +235,10 @@ function methodParametersDocsSDKs(operation: Operation): SDKDocType[] {
 
   const accept = acceptHeaderOverride(operation);
   if (accept) {
-    const firstOptional = contents.findIndex((p) => p.Optional);
+    const optionalArgs = optionalMethodArgumentNames(operation);
+    const firstOptional = contents.findIndex(
+      (p) => p.Optional || optionalArgs.has(p.Name),
+    );
     contents.splice(firstOptional < 0 ? contents.length : firstOptional, 0, {
       Name: acceptHeaderOverrideParamName(operation),
       Type: accept.EnumName,
@@ -342,8 +345,12 @@ function methodParametersDocs(operation: Operation): string {
 
   const accept = acceptHeaderOverride(operation);
   if (accept) {
+    const optionalArgs = optionalMethodArgumentNames(operation);
     const firstOptional = contents.findIndex(
-      (row, i) => i > 0 && row[2] === ":heavy_minus_sign:",
+      (row, i) =>
+        i > 0 &&
+        (row[2] === ":heavy_minus_sign:" ||
+          optionalArgs.has(row[0].slice(1, -1))),
     );
     contents.splice(firstOptional < 0 ? contents.length : firstOptional, 0, [
       `\`${acceptHeaderOverrideParamName(operation)}\``,

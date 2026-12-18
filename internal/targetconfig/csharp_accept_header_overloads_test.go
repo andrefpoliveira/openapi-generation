@@ -160,3 +160,42 @@ csharp:
 	require.Contains(t, string(lock), "    acceptHeaders: ")
 	require.FileExists(t, filepath.Join(sdkDir, "src", "Widgets", "Models", "Requests", "GetWidgetAcceptEnum.cs"))
 }
+
+func TestCsharpAcceptHeaderOverloadsDocumentsOptionalRequestAfterSelection(t *testing.T) {
+	spec, err := os.ReadFile(filepath.Join("testdata", "csharp-accept-header-override", "openapi.yaml"))
+	require.NoError(t, err)
+
+	sdkDir := t.TempDir()
+	genYaml := filepath.Join(sdkDir, ".speakeasy", "gen.yaml")
+	require.NoError(t, os.MkdirAll(filepath.Dir(genYaml), 0o755))
+	require.NoError(t, os.WriteFile(genYaml, []byte(`configVersion: 2.0.0
+generation:
+  sdkClassName: SDK
+csharp:
+  version: 0.0.1
+  packageName: Widgets
+  dotnetVersion: net8.0
+  maxMethodParams: 0
+  acceptHeaderOverloads: true
+`), 0o644))
+
+	generator, err := generate.New()
+	require.NoError(t, err)
+	ctx := generationaccess.WithDirect(context.Background(), generationaccess.ElectAGPL())
+	require.Empty(t, generator.Generate(ctx, spec, "openapi.yaml", "csharp", sdkDir, false, false))
+
+	sdk, err := os.ReadFile(filepath.Join(sdkDir, "src", "Widgets", "SDK.cs"))
+	require.NoError(t, err)
+	require.Regexp(t, `GetReportAcceptEnum\w* acceptHeaderOverride,\s+GetReportRequest\? request = null`, string(sdk))
+
+	docs, err := os.ReadFile(filepath.Join(sdkDir, "docs", "sdks", "sdk", "README.md"))
+	require.NoError(t, err)
+	_, report, found := strings.Cut(string(docs), "## GetReport")
+	require.True(t, found)
+	report, _, _ = strings.Cut(report, "\n## ")
+	selection := strings.Index(report, "| `acceptHeaderOverride` ")
+	request := strings.Index(report, "| `request` ")
+	require.NotEqual(t, -1, selection)
+	require.NotEqual(t, -1, request)
+	require.Less(t, selection, request)
+}

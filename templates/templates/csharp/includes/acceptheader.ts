@@ -162,6 +162,14 @@ function firstOptionalArgumentIndex(args: MethodArgument[]): number {
 }
 
 // @ts-ignore
+function optionalMethodArgumentNames(op: Operation): Set<string> {
+  const args = getMethodArguments(op);
+  return new Set(
+    args.slice(firstOptionalArgumentIndex(args)).map((a) => a.Name),
+  );
+}
+
+// @ts-ignore
 function insertAcceptHeaderOverrideArgument(
   op: Operation,
   args: MethodArgument[],
