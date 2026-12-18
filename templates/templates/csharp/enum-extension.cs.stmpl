@@ -6,7 +6,7 @@
             return ((JsonPropertyAttribute)value.GetType().GetMember(value.ToString())[0].GetCustomAttributes(typeof(JsonPropertyAttribute), false)[0]).PropertyName ?? value.ToString();
         }
 
-        public static {{ $name }} ToEnum(this string value)
+        public static {{ $name }} ToEnum({{if not (index .Local "StaticToEnum")}}this {{end}}string value)
         {
             foreach(var field in typeof({{ $name }}).GetFields())
             {

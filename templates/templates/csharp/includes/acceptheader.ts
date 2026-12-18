@@ -271,6 +271,7 @@ function getAcceptHeaderEnumJobs(modelsRoot: string): Job[] {
           Scopes: accept.Choices.map((c) => ({ Name: c.Value })),
           DedupNames: accept.Choices.map((c) => c.Name),
           Int: false,
+          StaticToEnum: true,
         },
       },
     );

@@ -1053,7 +1053,7 @@ trackedFiles:
   src/Speakeasy/OpenAPI/Models/Boole.cs:
     last_write_checksum: sha1:87621e844416cf83aa7446f9d7ecbdeb815423ae
   src/Speakeasy/OpenAPI/Models/ChatAcceptEnum.cs:
-    last_write_checksum: sha1:cf71e1f53e13ff29456ef7a5303d582e7c87f632
+    last_write_checksum: sha1:0dfd2f4d9684026f780a3f3df2238bad4c73b395
   src/Speakeasy/OpenAPI/Models/ChatAgentRequest.cs:
     last_write_checksum: sha1:3c28f3ec4fd7665975929fcfc5bf648e10a964ad
   src/Speakeasy/OpenAPI/Models/ChatModelRequest.cs:
@@ -1125,7 +1125,7 @@ trackedFiles:
   src/Speakeasy/OpenAPI/Models/Gender.cs:
     last_write_checksum: sha1:e3617534dd5c59cca525a74ddb1b00f0acfe76b1
   src/Speakeasy/OpenAPI/Models/GetAssetAcceptEnum.cs:
-    last_write_checksum: sha1:9738a42efa4f8ca09ed3055ff4f03dcd1c1dd417
+    last_write_checksum: sha1:d0378e4b0c55a2a30c3e3d1763b05774aeb6193d
   src/Speakeasy/OpenAPI/Models/GetAssetRequest.cs:
     last_write_checksum: sha1:9db90de1d58a139e7db4b04246fe5fc57ec6783f
   src/Speakeasy/OpenAPI/Models/GetAssetResponse.cs:
@@ -1329,7 +1329,7 @@ trackedFiles:
   src/Speakeasy/OpenAPI/Models/RecursiveFormFieldText.cs:
     last_write_checksum: sha1:63de78c7c3b6d718abd7704bcc0fc7c4ee03b627
   src/Speakeasy/OpenAPI/Models/RenderAssetAcceptEnum.cs:
-    last_write_checksum: sha1:7dcae33e5c7f06ac04dd7841996045d5e0a24417
+    last_write_checksum: sha1:07cd312aa05745a2821946fbb3ee617c91f5b833
   src/Speakeasy/OpenAPI/Models/RenderAssetRequest.cs:
     last_write_checksum: sha1:6eb739446391f0dc0b86ec963f8dc233a9a7a60e
   src/Speakeasy/OpenAPI/Models/RenderAssetResponse.cs:

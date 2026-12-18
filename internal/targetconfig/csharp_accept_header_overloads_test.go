@@ -183,6 +183,19 @@ func TestCsharpAcceptHeaderOverloadsDocumentsFlattenedArgumentsAfterSelection(t 
 	requireDocumentedBefore(t, sdkDir, "GetNullable", "acceptHeaderOverride", "Foo")
 }
 
+func TestCsharpAcceptHeaderOverloadsKeepsStringToEnumExtensionsUnambiguous(t *testing.T) {
+	sdkDir := generateCsharpAcceptHeaderSDK(t, "flattened.yaml", "")
+	requests := filepath.Join(sdkDir, "src", "Widgets", "Models", "Requests")
+
+	selection, err := os.ReadFile(filepath.Join(requests, "GetDefaultAcceptEnum.cs"))
+	require.NoError(t, err)
+	require.Contains(t, string(selection), "public static GetDefaultAcceptEnum ToEnum(string value)")
+
+	status, err := os.ReadFile(filepath.Join(requests, "Status.cs"))
+	require.NoError(t, err)
+	require.Contains(t, string(status), "public static Status ToEnum(this string value)")
+}
+
 func generateCsharpAcceptHeaderSDK(t *testing.T, specName, csharpConfig string) string {
 	t.Helper()
 	spec, err := os.ReadFile(filepath.Join("testdata", "csharp-accept-header-override", specName))

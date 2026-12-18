@@ -28,7 +28,7 @@ namespace Speakeasy.OpenAPI
             return ((JsonPropertyAttribute)value.GetType().GetMember(value.ToString()) [0].GetCustomAttributes(typeof(JsonPropertyAttribute), false)[0]).PropertyName ?? value.ToString();
         }
 
-        public static ChatAcceptEnum ToEnum(this string value)
+        public static ChatAcceptEnum ToEnum(string value)
         {
             foreach (var field in typeof(ChatAcceptEnum).GetFields())
             {

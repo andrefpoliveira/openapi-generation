@@ -27,6 +27,11 @@ paths:
           required: true
           schema:
             type: [string, "null"]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, inactive]
       responses:
         "200":
           $ref: "#/components/responses/Widget"
