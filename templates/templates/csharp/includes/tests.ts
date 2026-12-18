@@ -518,10 +518,6 @@ function templateTestSkipAnnotation(test: Test): string {
 }
 registerTemplateFunc("templateTestSkipAnnotation", templateTestSkipAnnotation);
 
-// Tests that cannot have their body generated due to compile errors or template issues.
-// Matches on test Name (not InternalID, which may be empty for Arazzo tests).
-const testsSkippedFromGeneration: string[] = [];
-
 function isAcceptHeaderOverrideTestUnsupported(test: Test): boolean {
   return (
     getTestInternalID(test) == "response-bodies-accept-header-override" &&
@@ -555,10 +551,7 @@ function isTestIncompatibleWithConfig(test: Test): string | null {
 }
 
 function isTestGenerationSkipped(test: Test): boolean {
-  return (
-    testsSkippedFromGeneration.includes(test.Name) ||
-    isAcceptHeaderOverrideTestUnsupported(test)
-  );
+  return isAcceptHeaderOverrideTestUnsupported(test);
 }
 registerTemplateFunc("isTestGenerationSkipped", isTestGenerationSkipped);
 
