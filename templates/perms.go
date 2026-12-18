@@ -560,6 +560,7 @@ var fileMode = map[string]fs.FileMode{
 	"templates/csharp/tests/secondary/AdditionalPropertiesAdditionalShould.V1.cs.stmpl":                                 0o644,
 	"templates/csharp/tests/secondary/AuthShould.cs":                                                                    0o644,
 	"templates/csharp/tests/secondary/Compat.V1.cs.stmpl":                                                               0o644,
+	"templates/csharp/tests/secondary/ErrorsAdditionalShould.cs":                                                        0o644,
 	"templates/csharp/tests/secondary/EventStreamCancellationShould.V1.cs.stmpl":                                        0o644,
 	"templates/csharp/tests/secondary/HeadersShould.cs":                                                                 0o644,
 	"templates/csharp/tests/secondary/PaginationShould.cs":                                                              0o644,

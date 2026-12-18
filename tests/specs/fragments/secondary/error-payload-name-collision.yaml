@@ -54,3 +54,50 @@ paths:
                     properties:
                       reason:
                         type: string
+  /errors/400#errorPayloadComponentName:
+    servers:
+      - url: http://localhost:35456
+    post:
+      operationId: errorPayloadComponentNamePost
+      description: >-
+        Error response schema whose `detail` property references a component
+        named after the error followed by `Payload`. The component keeps its
+        name and is declared outside the error, next to a payload type of the
+        same name that SDKs may declare alongside an error class. The request
+        body is echoed back as the error body.
+      tags:
+        - errors
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Error referencing a component named after its payload type
+          content:
+            application/json:
+              schema:
+                type: object
+                x-speakeasy-name-override: PayloadRefError
+                properties:
+                  message:
+                    type: string
+                  detail:
+                    $ref: "#/components/schemas/PayloadRefErrorPayload"
+components:
+  schemas:
+    PayloadRefErrorPayload:
+      type: object
+      properties:
+        code:
+          type: integer

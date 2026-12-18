@@ -142,6 +142,8 @@ function templateModelImports(model: CSharpModel): string {
     imports.delete(getModelNamespace(model.OutputLocation, true));
   }
 
+  recordFileScope(getModelNamespace(model.OutputLocation, true), imports);
+
   if (imports.size == 0) {
     return isCsharpV2() ? "" : "\n";
   }
@@ -390,6 +392,7 @@ function templateSDKImports(sdk: SDK, main: boolean): string {
     }
   }
 
+  recordFileScope(getSDKNamespace(), imports);
   return templateImports(imports, 1);
 }
 

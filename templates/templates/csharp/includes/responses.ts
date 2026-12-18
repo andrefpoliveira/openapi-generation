@@ -253,7 +253,7 @@ ${catchClause}\n`;
 
     let handler = templateJSONDeserialization(
       "payload",
-      `${resultType}Payload`,
+      errorPayloadType(content.Content.Type, resultType),
       "error",
     );
     if (hasRawResponseField(content.Content.Type)) {

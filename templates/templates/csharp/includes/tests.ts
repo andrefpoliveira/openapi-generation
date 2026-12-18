@@ -897,6 +897,8 @@ function genTestFileImports(testGroup: any): string {
     }
   }
 
+  recordFileScope("", imports);
+
   const importLines = Array.from(imports)
     .sort()
     .map((i) => `using ${i};`);

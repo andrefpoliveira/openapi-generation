@@ -758,11 +758,131 @@ function sanitizeClass(
     return `${getModelNamespace(typeDef.OutputLocation, useFQN)}.${className}`;
   }
 
+  if (isShadowedByErrorPayload(className, typeDef)) {
+    return `${getModelNamespace(typeDef.OutputLocation, true)}.${className}`;
+  }
+
   addUsageImportForType(typeDef);
   return className;
 }
 
 registerTemplateFunc("sanitizeClass", sanitizeClass);
+
+// C# v1 error files declare <Error>Payload next to the error class; a model of
+// the same name in another namespace binds to it, or is ambiguous, in files
+// that share or import the errors namespace.
+const fileScopes = new Map<
+  string,
+  { namespace: string; imports: Set<string> }
+>();
+
+function recordFileScope(namespace: string, imports: Set<string>) {
+  if (!isCsharpV2() && context.OutFile) {
+    fileScopes.set(context.OutFile, { namespace, imports: new Set(imports) });
+  }
+}
+
+function isShadowedInFile(
+  typeNamespace: string,
+  otherNamespace: string,
+): boolean {
+  const scope = fileScopes.get(context.OutFile || "");
+  if (!scope || scope.namespace == typeNamespace) {
+    return false;
+  }
+  return (
+    scope.namespace == otherNamespace ||
+    (scope.imports.has(typeNamespace) && scope.imports.has(otherNamespace))
+  );
+}
+
+interface ModelNamespaces {
+  byClassName: Map<string, Set<string>>;
+  byErrorPayloadName: Map<string, Set<string>>;
+}
+
+let cachedModelNamespaces: ModelNamespaces | undefined;
+
+function modelNamespaces(): ModelNamespaces {
+  if (cachedModelNamespaces) {
+    return cachedModelNamespaces;
+  }
+  const index: ModelNamespaces = {
+    byClassName: new Map(),
+    byErrorPayloadName: new Map(),
+  };
+  const add = (names: Map<string, Set<string>>, name: string, ns: string) => {
+    const namespaces = names.get(name);
+    if (namespaces) {
+      namespaces.add(ns);
+    } else {
+      names.set(name, new Set([ns]));
+    }
+  };
+  for (const [outputLocation, models] of sequencedMapEntries(
+    context.Global.AST.BucketedTypes,
+  )) {
+    const ns = getModelNamespace(outputLocation, true);
+    for (const [, types] of sequencedMapEntries(models)) {
+      for (const t of types) {
+        const className = sanitizeClassName(t.Name, false);
+        add(index.byClassName, className, ns);
+        if (t.Type.toString() == "error") {
+          add(index.byErrorPayloadName, `${className}Payload`, ns);
+        }
+      }
+    }
+  }
+  cachedModelNamespaces = index;
+  return index;
+}
+
+function isShadowedByAny(
+  namespaces: Set<string> | undefined,
+  typeNamespace: string,
+): boolean {
+  for (const ns of namespaces ?? []) {
+    if (ns != typeNamespace && isShadowedInFile(typeNamespace, ns)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isShadowedByErrorPayload(
+  className: string,
+  typeDef: TypeDef,
+): boolean {
+  if (
+    isCsharpV2() ||
+    typeDef.Truncated ||
+    !className.endsWith("Payload") ||
+    !fileScopes.has(context.OutFile || "")
+  ) {
+    return false;
+  }
+  return isShadowedByAny(
+    modelNamespaces().byErrorPayloadName.get(className),
+    getModelNamespace(typeDef.OutputLocation, true),
+  );
+}
+
+function errorPayloadType(typeDef: TypeDef, typeName: string): string {
+  const payloadType = `${typeName}Payload`;
+  if (
+    isCsharpV2() ||
+    typeName.includes(".") ||
+    !fileScopes.has(context.OutFile || "")
+  ) {
+    return payloadType;
+  }
+  const errorNamespace = getModelNamespace(typeDef.OutputLocation, true);
+  const shadowed = isShadowedByAny(
+    modelNamespaces().byClassName.get(payloadType),
+    errorNamespace,
+  );
+  return shadowed ? `${errorNamespace}.${payloadType}` : payloadType;
+}
 
 // @ts-ignore
 function sanitizeXMLAttribute(attribute: string): string {
