@@ -224,11 +224,10 @@ from v1 to v2 is a breaking change.
 | `fixFlags`                               | each flag `true` for new SDKs                             | fixed: `spreadAdditionalProperties`, `parseDecimalStringsInvariant`, `skipAfterSuccessHookOnError` and `errorOnStreamEndBeforeSentinel` are always `true` |
 | `preserveUnknownFields`                  | —                                                         | new, default `false`: undeclared JSON fields kept in an `UnknownFields` dictionary      |
 | `methodSignature`                        | —                                                         | new, `params-object` (default) or `positional`: see Method signatures under Public API  |
-| `acceptHeaderOverloads`                  | default `true` for new SDKs                               | not a key: always on, see Response content type selection under Public API              |
+| `acceptHeaderOverloads`                  | default `true` for new SDKs                               | fixed `true`: see Response content type selection under Public API                      |
 | `forwardCompatibleUnionsByDefault: true` | rewritten to `tagged-and-untagged`                        | kept as `true`, same behaviour                                                          |
 
-The keys marked fixed come from `getFixedConfig` in [`config.ts`](config.ts); `getConfigFields` also drops `fixes`
-and `acceptHeaderOverloads`.
+The keys marked fixed come from `getFixedConfig` in [`config.ts`](config.ts); `getConfigFields` also drops `fixes`.
 Fixed keys are not listed in a new `gen.yaml` or in the configuration documentation. A fixed key set to another value
 logs one warning (`csharp: unionStrategy "left-to-right" is not supported with templateVersion: v2. Using
 "populated-fields".`); generation uses the fixed value and saves `gen.yaml` without the key. Every other `csharp` key
@@ -541,15 +540,22 @@ the cancellation token, defaulted string path parameters and defaulted global pa
   `HTTPMetadata` fails generation. v1 fails the same way for `Exception`, `RetryConfig`, `HTTPMetadata`, the keywords,
   the `object` members and `cancellationToken`.
 - With `methodSignature: positional`, the overload that selects a response content type changes how some existing
-  calls compile. A `default` literal passed as the first optional argument is ambiguous between the two overloads
-  (CS0121), and so is a literal `0` when that argument is numeric or an enum; for other argument types a literal `0`
-  selects the enum overload. Name the argument (`verbose: default`, `limit: 0`) to call the original method. A class
-  written by hand that implements an SDK interface must add the overload (CS0535), and one compiled against an earlier
-  version of the SDK fails to load (`TypeLoadException`). A method group with no target type
-  (`var call = sdk.GetReportAsync;`) no longer compiles (CS8917), and looking the method up by name alone
-  (`GetMethod("GetReportAsync")`) throws `AmbiguousMatchException`; code compiled against an earlier version that calls
-  the method keeps working. Adding a second response content type to an operation adds the overload, with the same
-  effects.
+  calls compile. When the first optional argument is passed positionally and a later optional argument, such as the
+  cancellation token, is left out, `default` is ambiguous between the two overloads (CS0121), and so are a constant
+  zero (`0`, `0L`) when that argument is numeric or an enum and a target-typed `new()` when it is a class. For an
+  `object` argument (a parameter whose schema has no type), a constant zero, `default` and `new()` instead select the
+  enum overload without a diagnostic: the call sends the first member of the enum as the only Accept value and drops
+  the argument. For other argument types a literal `0` selects the enum overload. `default` calls the original method
+  when every later optional argument is passed. Name the argument (`verbose: default`, `limit: 0`, `filter: new()`) to
+  call the original method. A class written by hand that implements an SDK interface must add the overload (CS0535),
+  and one compiled against an earlier version of the SDK fails to load (`TypeLoadException`). A method group with no
+  target type (`var call = sdk.GetReportAsync;`) no longer compiles (CS8917), and looking the method up by name alone
+  (`GetMethod("GetReportAsync")`) throws `AmbiguousMatchException`; code compiled against an earlier version that
+  calls the method keeps working. Adding a second response content type to an operation adds the overload, with the
+  same effects.
+- The members of an `<OpId>AcceptEnum` follow the order of the operation's response content types and take implicit
+  values, so adding a content type ahead of existing ones renumbers them. Code compiled against an earlier version of
+  the SDK then sends a different content type until it is rebuilt.
 - With `responseFormat: flat`, a paginated operation whose success responses declare more than one content type does
   not compile (CS0103, CS1061). v1 fails the same way.
 - Two models whose namespace and class name join to the same text, such as `Models.V1.Shared.Widget` and

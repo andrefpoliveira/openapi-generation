@@ -6,6 +6,6 @@ targets:
     - csharpv2
 type: feat
 bump: minor
-description: select the response content type an operation requests. Operations whose responses declare more than one content type get an enum of those content types. The selected one is sent as the only Accept header value, on every retry and on every page of a paginated response. The default Accept header is unchanged. With acceptHeaderOverloads, enabled by default for new SDKs and disabled for existing ones, each such operation gets one more method overload that takes the enum as a required argument. With templateVersion v2 the selection is always generated, as an options member with methodSignature params-object and as the same overload with positional.
+description: select the response content type of an operation. Operations whose responses declare several content types get an enum of them, always with templateVersion v2 and in v1 with acceptHeaderOverloads (on for new SDKs, off for existing ones). The selection is passed through the options object or one more method overload and sent as the only Accept value on every retry and page; the default header is unchanged. Where enabled, flat text and binary responses are returned instead of throwing "Unknown content type received".
 author: 2ynn
 date: "2026-12-17"
