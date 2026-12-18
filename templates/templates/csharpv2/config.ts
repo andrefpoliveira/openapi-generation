@@ -78,11 +78,10 @@ function getConfigFields(
   newSDK: boolean,
 ): SDKGenConfigFields {
   // v1 fix flags select Newtonsoft-specific output.
-  const {
-    fixes: _fixes,
-    acceptHeaderOverloads: _acceptHeaderOverloads,
-    ...v1Fields
-  } = csharpv1.getConfigFields(commonFields, newSDK);
+  const { fixes: _fixes, ...v1Fields } = csharpv1.getConfigFields(
+    commonFields,
+    newSDK,
+  );
   const fixedConfig = getFixedLanguageConfig();
   return {
     ...Object.fromEntries(
@@ -162,6 +161,7 @@ function getFixedConfig(): Record<string, any> {
     presenceAwareJsonSerialization: true,
     partialTypes: true,
     unionImplicitConversions: true,
+    acceptHeaderOverloads: true,
     enableFormatting: true,
     enableCancellationToken: true,
     multipartArrayFormat: "standard",
