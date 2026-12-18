@@ -1,0 +1,10 @@
+id: 1797620544-752a7293
+features:
+    - core
+targets:
+    - typescriptv2
+type: fix
+bump: patch
+description: Mask credential headers and URL queries in HTTP debug logs and isolate logger failures.
+author: 2ynn
+date: "2026-12-18"

@@ -36,6 +36,7 @@ require("includes/smart-primitives-templating.ts");
 require("includes/smart-primitives-test-templating.ts");
 require("includes/parameters.ts");
 require("includes/fields.ts");
+require("includes/redact.ts");
 require("includes/requests.ts");
 require("includes/errors.ts");
 require("includes/documentation.ts");

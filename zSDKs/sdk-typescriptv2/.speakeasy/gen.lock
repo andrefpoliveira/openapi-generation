@@ -1066,6 +1066,8 @@ trackedFiles:
     last_write_checksum: sha1:8c94164f2f78e6041c853186fa01f659591f5913
   src/lib/config.ts:
     last_write_checksum: sha1:eaa8ae13de5d8843b4dabcb7364980c26926b310
+  src/lib/debug.ts:
+    last_write_checksum: sha1:1f857d73d73d779244dd820a6f66062d3448ec73
   src/lib/encodings.ts:
     last_write_checksum: sha1:320ad978da272ff7ef2a1d1efd5d53a81190a936
   src/lib/env.ts:
@@ -1084,12 +1086,14 @@ trackedFiles:
     last_write_checksum: sha1:cd3c9512e03ef6d854e49d5ba3f8a64cdbe6d1f7
   src/lib/primitives.ts:
     last_write_checksum: sha1:20a7b0c3258527ae6fbda31c647fb71f22cecf70
+  src/lib/redact.ts:
+    last_write_checksum: sha1:0ac82930ae5a8ff29b15bdc3196b2315dc0d22f6
   src/lib/retries.ts:
     last_write_checksum: sha1:42c8f6cc4c875be236230a8c760f4f32d8c1ab68
   src/lib/schemas.ts:
     last_write_checksum: sha1:165463cf9fba84b3f9c425992d139b427c8e6d72
   src/lib/sdks.ts:
-    last_write_checksum: sha1:022c95433d3ad1a445593d3c70d66cf759c07661
+    last_write_checksum: sha1:b33d4cbb482306d17354b97197249c56d81c7395
   src/lib/security.ts:
     last_write_checksum: sha1:39f982ec4cd9b78edd07a6c498fced898134b7ce
   src/lib/url.ts:

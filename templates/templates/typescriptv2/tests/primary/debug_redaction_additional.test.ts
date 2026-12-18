@@ -1,0 +1,164 @@
+import { inspect } from "node:util";
+import { afterEach, expect, test, vi } from "vitest";
+import { SDK } from "../index.js";
+import { resetEnv } from "../lib/env.js";
+import { HTTPClient } from "../lib/http.js";
+import { APIError } from "../sdk/models/errors/apierror.js";
+
+afterEach(() => {
+  resetEnv();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+function capture() {
+  const calls: unknown[][] = [];
+  const record = (...args: unknown[]) => {
+    calls.push(args);
+  };
+  return {
+    logger: { group: record, log: record, groupEnd() {} },
+    output: () =>
+      inspect(calls, {
+        depth: null,
+        maxStringLength: null,
+        maxArrayLength: null,
+      }),
+    calls,
+  };
+}
+
+test.each(["off", "console", "custom"])(
+  "HTTP diagnostics with %s logging",
+  async (mode) => {
+    resetEnv();
+    vi.stubEnv("SPEAKEASY_DEBUG", String(mode !== "off"));
+    const standard = capture();
+    const custom = capture();
+    vi.spyOn(console, "group").mockImplementation(standard.logger.group);
+    vi.spyOn(console, "log").mockImplementation(standard.logger.log);
+    vi.spyOn(console, "groupEnd").mockImplementation(standard.logger.groupEnd);
+    const wire: Request[] = [];
+    const sdk = new SDK({
+      serverURL:
+        "https://example.invalid/?probe-name&key=probe-query&key=2&%70robe-key",
+      security: { accessToken: "probe-bearer" },
+      ...(mode === "custom" ? { debugLogger: custom.logger } : {}),
+      httpClient: new HTTPClient({
+        fetcher: async (input) => {
+          wire.push(input as Request);
+          return Response.json(
+            { detail: "visible" },
+            {
+              status: 418,
+              statusText: "probe-status",
+              headers: {
+                "Set-Cookie": "id=probe-response",
+                Location: "/?probe-location",
+                "Content-Location": "/?probe-content",
+                Link: "</?probe-link>",
+                "X-Request-ID": "trace-123",
+                Authorization: "probe-returned",
+              },
+            },
+          );
+        },
+      }),
+    });
+    const error = await sdk.auth
+      .globalBearerAuth({
+        extraQuery: { cursor: "probe-extra" },
+        headers: {
+          "X-aPi-Key": "probe-key",
+          Cookie: "sid=probe-cookie; a=probe-b",
+          Referer: "https://example.invalid/?probe-referer",
+          "Proxy-Authorization": "probe-proxy",
+        },
+      })
+      .catch((e) => e);
+    expect(error).toBeInstanceOf(APIError);
+    expect(wire).toHaveLength(1);
+    expect(wire[0]?.headers.get("authorization")).toBe("Bearer probe-bearer");
+    expect(wire[0]?.headers.get("cookie")).toBe("sid=probe-cookie; a=probe-b");
+    expect(wire[0]?.url).toContain("probe-query");
+    expect(wire[0]?.url).toContain("probe-extra");
+    if (mode !== "console") expect(standard.calls).toHaveLength(0);
+    if (mode !== "custom") expect(custom.calls).toHaveLength(0);
+    if (mode === "off") return;
+    const output = (mode === "custom" ? custom : standard).output();
+    expect(output).not.toMatch(/probe-|%70robe-|cursor=|key=/);
+    expect(
+      output.match(/GET https:\/\/example.invalid\/bearer\?\[REDACTED\]/g),
+    ).toHaveLength(2);
+    expect(output).toContain("authorization: [REDACTED]");
+    expect(output).toContain("set-cookie: [REDACTED]");
+    expect(output).toContain("trace-123");
+    expect(output).toContain("418");
+  },
+);
+
+test.each(["off", "always", "response"])(
+  "logger failures preserve hook errors (%s)",
+  async (mode) => {
+    const cause = new Error("hook failure");
+    const fetcher = vi.fn(async () => new Response(null, { status: 403 }));
+    const sdk = new SDK({
+      httpClient: new HTTPClient({ fetcher }),
+      ...(mode === "off"
+        ? {}
+        : {
+            debugLogger: {
+              group(label?: string) {
+                if (mode === "always" || label?.includes("Response"))
+                  throw new Error("logger");
+              },
+              groupEnd() {},
+              log() {
+                if (mode === "always") throw new Error("logger");
+              },
+            },
+          }),
+    });
+    vi.spyOn(sdk.auth._options.hooks!, "afterError").mockRejectedValue(cause);
+    await expect(sdk.auth.globalBearerAuth()).rejects.toMatchObject({ cause });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  },
+);
+
+test("each retry logs the final SDK hook headers and URL", async () => {
+  const { logger, output } = capture();
+  const wire: string[] = [];
+  const sdk = new SDK({
+    debugLogger: logger,
+    httpClient: new HTTPClient({
+      fetcher: async (input) => {
+        wire.push((input as Request).headers.get("authorization")!);
+        return wire.length === 1
+          ? new Response(null, { status: 503 })
+          : Response.json({ token: "probe-result", authenticated: true });
+      },
+    }),
+  });
+  vi.spyOn(sdk.auth._options.hooks!, "beforeRequest").mockImplementation(
+    async (_, req) => {
+      req.headers.set("Authorization", "probe-" + wire.length);
+      return new Request(req.url + "?probe-hook", req);
+    },
+  );
+  const result = await sdk.auth.globalBearerAuth({
+    retries: {
+      strategy: "backoff",
+      backoff: {
+        initialInterval: 1,
+        maxInterval: 2,
+        exponent: 1,
+        maxElapsedTime: 1000,
+      },
+    },
+  });
+  expect(result.httpMeta.response.status).toBe(200);
+  expect(result.token?.token).toBe("probe-result");
+  expect(wire).toEqual(["probe-0", "probe-1"]);
+  expect(output().match(/\?\[REDACTED\]/g)).toHaveLength(4);
+  expect(output()).not.toMatch(/probe-(0|1|hook)/);
+});

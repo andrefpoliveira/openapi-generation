@@ -1251,12 +1251,14 @@ const sdk = new SDK({ httpClient: httpClient });
 <!-- Start Debugging [debug] -->
 ## Debugging
 
-You can setup your SDK to emit debug logs for SDK requests and responses.
+You can set up your SDK to emit debug logs for SDK requests and responses.
 
 You can pass a logger that matches `console`'s interface as an SDK option.
 
 > [!WARNING]
-> Beware that debug logging will reveal secrets, like API tokens in headers, in log messages printed to a console or files. It's recommended to use this feature only during local development and not in production.
+> Use debug logging only during local development. Both loggers mask Authorization, Proxy-Authorization, X-API-Key, Cookie, Set-Cookie and declared authentication headers on requests and responses. They also mask Location, Content-Location, Link and Referer, and hide all query names and values in URLs.
+>
+> Paths, other headers, bodies and fallback error messages may contain secrets. Check any custom hooks and loggers before sharing logs.
 
 ```typescript
 import { SDK } from "openapi";
