@@ -9,7 +9,7 @@ const supportedFeatures = {
   globalServerURLs: "2.83.2",
   methodServerURLs: "2.83.1",
   globals: "3.0.5",
-  enums: "2.83.2",
+  enums: "2.83.3",
   serverIDs: "2.81.1",
   nameOverrides: "2.81.7",
   includes: "2.81.1",
