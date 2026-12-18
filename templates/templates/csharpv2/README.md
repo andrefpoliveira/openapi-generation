@@ -314,8 +314,8 @@ wrong parameters.
   `TimeoutParam` with `params-object` (a required `timeout` argument keeps its name) and `SDKConfig.TimeoutValue` for a
   global parameter. v1 has none of these.
 - Response content type selection. An operation whose responses declare more than one content type sends them all in
-  the Accept header with descending weights: the first with `q=1`, the last with `q=0` and the ones between spaced
-  evenly (`q=1`, `q=0.7`, `q=0` for three). Such an operation gets an `<OpId>AcceptEnum` in
+  the Accept header with descending weights. The first gets `q=1` and the last gets `q=0`. For three content types,
+  the weights are `q=1`, `q=0.7` and `q=0`. Such an operation gets an `<OpId>AcceptEnum` in
   the request models' namespace with one member per content type, named after it (`application/json` is
   `ApplicationJson`, `*/*` is `Any`); media type parameters are dropped, so `text/json` and `text/json; charset=utf-8`
   share one member. A selected member is sent as the only Accept value, without a weight, on every attempt and on
