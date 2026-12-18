@@ -18,6 +18,7 @@ import org.openapis.openapi.models.shared.SensitiveBodyPlainLabel;
 import org.openapis.openapi.models.shared.SensitiveModel;
 import org.openapis.openapi.models.shared.TokensOrLabel;
 import org.openapis.openapi.utils.JSON;
+import org.openapis.openapi.utils.Utils;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -39,7 +40,7 @@ public class SensitiveAdditionalTest {
         }
         assertFalse(text.contains("private-"));
         assertFalse(text.contains("silver"));
-        assertTrue(model.privateChoice().get().toString().contains("value=[REDACTED]"));
+        assertTrue(Utils.valToString(model.privateChoice().get()).contains("private-choice"));
         assertTrue(text.contains("additionalProperties=[REDACTED]"));
         assertTrue(text.contains("publicLabel=public-label"));
         assertEquals("private-source", model.from().get());
@@ -80,7 +81,7 @@ public class SensitiveAdditionalTest {
         for (TokensOrLabel choice : Arrays.asList(
                 TokensOrLabel.of(Collections.singletonList("private-list")),
                 TokensOrLabel.of(new SensitiveBodyPlainLabel().withLabel("private-label")))) {
-            assertTrue(choice.toString().contains("value=[REDACTED]"));
+            assertTrue(Utils.valToString(choice).contains("private-"));
             String text = model.withTokensOrLabel(choice).toString();
             assertFalse(text.contains("private-"));
             for (String field : Arrays.asList("password", "token", "tokens", "tokensOrLabel", "whole", "additionalProperties", "key")) {

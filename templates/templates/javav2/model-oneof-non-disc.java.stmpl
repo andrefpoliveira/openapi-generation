@@ -82,7 +82,7 @@ public class {{$class}}{{modelImplements .Local.Type $scope false}} {
     @{{javaImportOverride}}
     public {{javaImportString}} toString() {
         return {{javaImportUtils}}.toString({{$class}}.class,
-                "value", {{if $type.ShouldMaskInString}}"[REDACTED]"{{else}}value{{end}});
+                "value", value);
     }
 {{generateAllDiscriminatorGetters .Local.Type}}
     // #region class-body
