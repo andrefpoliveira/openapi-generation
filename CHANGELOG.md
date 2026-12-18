@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.973.7] - 2026-12-18
+### :bug: Bug Fixes
+- [`5ec2d0c`](https://github.com/speakeasy-api/openapi-generation/commit/5ec2d0c9f04c9bf1fd17bd33f37ca403d4d41cd6) - **go,terraform,mockserver**: resolve final enum declaration collisions ([#300](https://github.com/speakeasy-api/openapi-generation/pull/300)) *(commit by [@2ynn](https://github.com/2ynn))*
+
+
 ## [v2.973.6] - 2026-12-16
 ### :bug: Bug Fixes
 - [`15fe12b`](https://github.com/speakeasy-api/openapi-generation/commit/15fe12b2868904250c08448a47d6ab2f04403775) - **php**: preserve empty JSON objects read from responses ([#299](https://github.com/speakeasy-api/openapi-generation/pull/299)) *(commit by [@2ynn](https://github.com/2ynn))*
@@ -21412,3 +21417,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [v2.973.4]: https://github.com/speakeasy-api/openapi-generation/compare/v2.973.3...v2.973.4
 [v2.973.5]: https://github.com/speakeasy-api/openapi-generation/compare/v2.973.4...v2.973.5
 [v2.973.6]: https://github.com/speakeasy-api/openapi-generation/compare/v2.973.5...v2.973.6
+[v2.973.7]: https://github.com/speakeasy-api/openapi-generation/compare/v2.973.6...v2.973.7
