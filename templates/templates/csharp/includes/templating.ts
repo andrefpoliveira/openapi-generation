@@ -576,6 +576,9 @@ function templatePositionalInternalMethodSignature(
   );
   return indentLines(
     [
+      ...(op.Comments?.Deprecated
+        ? [templateDeprecationAnnotation(op.Comments, 0, "method", false)]
+        : []),
       `private async ${task} ${getInternalMethodName(op)}(`,
       ...params.map(
         (p, i) => `${templateIndent(1)}${p}${i < params.length - 1 ? "," : ""}`,
