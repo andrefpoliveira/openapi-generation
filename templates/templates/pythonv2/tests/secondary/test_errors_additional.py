@@ -101,3 +101,16 @@ def test_errors_streaming_response_raises_eagerly(status, shape, expected_substr
 # `sdk_init` hook requires a sync `client`; `AsyncSDK` only accepts
 # `async_client`, so async construction here is blocked by the variant's auth
 # wiring — orthogonal to the eager-raise behavior under test.
+
+
+def test_error_payload_name_collision():
+    s = SDK()
+    with pytest.raises(errors.PayloadNameError) as exc_info:
+        s.errors.error_payload_name_collision_post(
+            request={"message": "failed", "data": {"code": 42}}
+        )
+    err = exc_info.value
+    assert isinstance(err.data, errors.PayloadNameErrorData)
+    assert isinstance(err.data.data, errors.PayloadNameDetails)
+    assert err.data.data.code == 42
+    assert err.data.message == "failed"

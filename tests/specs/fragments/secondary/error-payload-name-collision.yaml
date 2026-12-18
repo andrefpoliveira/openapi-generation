@@ -1,0 +1,56 @@
+openapi: 3.1.0
+security:
+  - apiKeyAuth: []
+  - oauth2: []
+  - clientCredentials: [read, write]
+  - customSchemeAppId: []
+  - basicHttp: []
+  - accessToken: []
+  - {}
+paths:
+  /errors/400#errorPayloadNameCollision:
+    servers:
+      - url: http://localhost:35456
+    post:
+      operationId: errorPayloadNameCollisionPost
+      description: >-
+        Error response schema with inline object properties named `data` and
+        `payload`. Names derived from the property path (error name followed
+        by the property name) can match the payload type name that SDKs may
+        declare alongside an error class, so each inline schema has a `title`
+        that gives it a distinct name. The request body is echoed back as the
+        error body.
+      tags:
+        - errors
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Error with inline properties named after payload types
+          content:
+            application/json:
+              schema:
+                type: object
+                x-speakeasy-name-override: PayloadNameError
+                properties:
+                  message:
+                    type: string
+                  data:
+                    title: PayloadNameDetails
+                    type: object
+                    properties:
+                      code:
+                        type: integer
+                  payload:
+                    title: PayloadNameReason
+                    type: object
+                    properties:
+                      reason:
+                        type: string
