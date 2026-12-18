@@ -141,6 +141,10 @@ paths:
   /widgets/report:
     get:
       operationId: getReport
+      parameters:
+        - name: filter
+          in: query
+          schema: {}
       responses:
         "200":
           description: OK

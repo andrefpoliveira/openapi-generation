@@ -74,25 +74,62 @@ csharp:
 				require.NoError(t, err)
 				sdk, err := os.ReadFile(filepath.Join(sdkDir, "src", "Widgets", "SDK.cs"))
 				require.NoError(t, err)
+				docs, err := os.ReadFile(filepath.Join(sdkDir, "docs", "sdks", "sdk", "README.md"))
+				require.NoError(t, err)
 				enum := filepath.Join(sdkDir, "src", "Widgets", "Models", "Requests", "GetWidgetAcceptEnum.cs")
 				if step.wantEnabled {
 					require.Contains(t, string(saved), enabled, "step %d", i)
 					require.Contains(t, string(lock), "    acceptHeaders: ", "step %d", i)
 					require.FileExists(t, enum, "step %d", i)
 					require.Contains(t, string(sdk), "GetWidgetAcceptEnum acceptHeaderOverride", "step %d", i)
+					require.Contains(t, string(docs), "*GetWidgetAcceptEnum*", "step %d", i)
 				} else {
 					require.Contains(t, string(saved), disabled, "step %d", i)
 					require.NotContains(t, string(lock), "acceptHeaders", "step %d", i)
 					require.NoFileExists(t, enum, "step %d", i)
 					require.NotContains(t, string(sdk), "acceptHeaderOverride2", "step %d", i)
 					require.NotContains(t, string(sdk), "AcceptEnum acceptHeaderOverride", "step %d", i)
+					require.NotContains(t, string(sdk), "InternalAsync(", "step %d", i)
+					require.NotContains(t, string(sdk), `Headers.Remove("Accept")`, "step %d", i)
+					require.NotContains(t, string(docs), "The response content type to request", "step %d", i)
 				}
 			}
 		})
 	}
 }
 
-func TestCsharpV2RecordsAcceptHeadersUsage(t *testing.T) {
+func TestCsharpAcceptHeaderOverloadsDisabledKeepsFlatResponses(t *testing.T) {
+	spec, err := os.ReadFile(filepath.Join("testdata", "csharp-accept-header-override", "openapi-flat.yaml"))
+	require.NoError(t, err)
+
+	sdkDir := t.TempDir()
+	genYaml := filepath.Join(sdkDir, ".speakeasy", "gen.yaml")
+	require.NoError(t, os.MkdirAll(filepath.Dir(genYaml), 0o755))
+	require.NoError(t, os.WriteFile(genYaml, []byte(`configVersion: 2.0.0
+generation:
+  sdkClassName: SDK
+csharp:
+  version: 0.0.1
+  packageName: Widgets
+  dotnetVersion: net8.0
+  responseFormat: flat
+  acceptHeaderOverloads: false
+`), 0o644))
+
+	generator, err := generate.New()
+	require.NoError(t, err)
+	ctx := generationaccess.WithDirect(context.Background(), generationaccess.ElectAGPL())
+	require.Empty(t, generator.Generate(ctx, spec, "openapi.yaml", "csharp", sdkDir, false, false))
+
+	sdk, err := os.ReadFile(filepath.Join(sdkDir, "src", "Widgets", "SDK.cs"))
+	require.NoError(t, err)
+	for _, create := range []string{"GetWidgetResponse.CreateStr(", "GetReportResponse.CreateBytes("} {
+		require.Contains(t, string(sdk), create)
+		require.NotContains(t, string(sdk), "return "+create)
+	}
+}
+
+func TestCsharpV2OverridesDisabledAcceptHeaderOverloads(t *testing.T) {
 	spec, err := os.ReadFile(filepath.Join("testdata", "csharp-accept-header-override", "openapi.yaml"))
 	require.NoError(t, err)
 
@@ -107,6 +144,7 @@ csharp:
   templateVersion: v2
   packageName: Widgets
   dotnetVersion: net8.0
+  acceptHeaderOverloads: false
 `), 0o644))
 
 	generator, err := generate.New()
@@ -120,4 +158,5 @@ csharp:
 	lock, err := os.ReadFile(filepath.Join(sdkDir, ".speakeasy", "gen.lock"))
 	require.NoError(t, err)
 	require.Contains(t, string(lock), "    acceptHeaders: ")
+	require.FileExists(t, filepath.Join(sdkDir, "src", "Widgets", "Models", "Requests", "GetWidgetAcceptEnum.cs"))
 }

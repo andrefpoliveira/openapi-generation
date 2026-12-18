@@ -6,12 +6,13 @@ using Widgets.Models.Components;
 using Widgets.Models.Requests;
 
 using var server = new AcceptServer();
-var sdk = new SDK(serverUrl: server.Url);
+ISDK sdk = new SDK(serverUrl: server.Url);
 using var cancellation = new CancellationTokenSource();
 
 const string widgetDefault = "application/json; q=1, text/plain; q=0";
 const string listDefault = "application/json; q=1, text/csv; q=0";
 const string createDefault = "application/json; q=1, application/xml; q=0";
+const string reportDefault = "application/json; q=1, application/pdf; q=0";
 
 var widget = await sdk.GetWidgetAsync("w1");
 Expect.That(widget.Widget?.Id == "w1", "default list returns the JSON member");
@@ -33,6 +34,9 @@ Expect.That(widget.Res == "plain" && widget.Widget == null, "selection returns t
 await sdk.GetWidgetAsync("w1", GetWidgetAcceptEnum.TextPlain, true);
 await sdk.GetWidgetAsync(id: "w1", acceptHeaderOverride: GetWidgetAcceptEnum.TextPlain, verbose: null);
 await sdk.GetWidgetAsync("w1", GetWidgetAcceptEnum.ApplicationJson, cancellationToken: cancellation.Token);
+Expect.That(
+    typeof(ISDK).GetMethods().Count(m => m.Name == nameof(ISDK.GetWidgetAsync)) == 2,
+    "the selection overload is declared by the interface");
 Expect.Accepts(
     server,
     "selection is the only Accept value",
@@ -131,5 +135,14 @@ Expect.Accepts(server, "selection drops media type parameters", "text/json", "*/
 var report = await sdk.GetReportAsync(GetReportAcceptEnum2.ApplicationJson);
 Expect.Accepts(server, "enum named after an existing model", "application/json");
 Expect.That(report.GetReportAcceptEnum is GetReportAcceptEnum { Title: "report" }, "existing model keeps its name");
+
+await sdk.GetReportAsync(filter: 0);
+await sdk.GetReportAsync(filter: default);
+var named = server.TakeRequests();
+Expect.That(
+    named.Select(r => r.Accept).SequenceEqual(new[] { reportDefault, reportDefault })
+        && named[0].PathAndQuery.EndsWith("?filter=0")
+        && !named[1].PathAndQuery.Contains("filter"),
+    $"a named first optional argument calls the original method: got [{string.Join("; ", named.Select(r => $"{r.PathAndQuery} {r.Accept}"))}]");
 
 Console.WriteLine("OK");

@@ -19,11 +19,10 @@ import (
 func TestCsharpAcceptHeaderOverride(t *testing.T) {
 	testdata, err := filepath.Abs(filepath.Join("testdata", "csharp-accept-header-override"))
 	require.NoError(t, err)
-	spec, err := os.ReadFile(filepath.Join(testdata, "openapi.yaml"))
-	require.NoError(t, err)
 
 	cases := []struct {
 		name    string
+		spec    string
 		options string
 		probe   string
 	}{
@@ -42,10 +41,29 @@ func TestCsharpAcceptHeaderOverride(t *testing.T) {
 			options: "\n  bodyVariantOverloads: true\n  acceptHeaderOverloads: true",
 			probe:   "PositionalProbe.cs",
 		},
+		{
+			name:    "v2 positional flat",
+			spec:    "openapi-flat.yaml",
+			options: "\n  templateVersion: v2\n  methodSignature: positional\n  responseFormat: flat",
+			probe:   "FlatProbe.cs",
+		},
+		{
+			name:    "v1 flat",
+			spec:    "openapi-flat.yaml",
+			options: "\n  acceptHeaderOverloads: true\n  responseFormat: flat",
+			probe:   "FlatProbe.cs",
+		},
 	}
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			specFile := tc.spec
+			if specFile == "" {
+				specFile = "openapi.yaml"
+			}
+			spec, err := os.ReadFile(filepath.Join(testdata, specFile))
+			require.NoError(t, err)
+
 			sdkDir := t.TempDir()
 			target, _ := snaptest.WriteGenYaml(t, sdkDir, `csharp:
   packageName: Widgets
