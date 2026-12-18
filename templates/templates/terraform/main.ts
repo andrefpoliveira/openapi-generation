@@ -17,6 +17,80 @@ function runJob(job: Job) {
   }
 }
 
+// Go reads a trailing _test, _GOOS or _GOARCH in a file name as a build
+// constraint. Values from go/build's known GOOS and GOARCH lists.
+const goFileNameConstraints = new Set([
+  "test",
+  "aix",
+  "android",
+  "darwin",
+  "dragonfly",
+  "freebsd",
+  "hurd",
+  "illumos",
+  "ios",
+  "js",
+  "linux",
+  "nacl",
+  "netbsd",
+  "openbsd",
+  "plan9",
+  "solaris",
+  "wasip1",
+  "windows",
+  "zos",
+  "386",
+  "amd64",
+  "amd64p32",
+  "arm",
+  "armbe",
+  "arm64",
+  "arm64be",
+  "loong64",
+  "mips",
+  "mipsle",
+  "mips64",
+  "mips64le",
+  "mips64p32",
+  "mips64p32le",
+  "ppc",
+  "ppc64",
+  "ppc64le",
+  "riscv",
+  "riscv64",
+  "s390",
+  "s390x",
+  "sparc",
+  "sparc64",
+  "wasm",
+]);
+
+function hasGoFileNameConstraint(name: string): boolean {
+  const segments = name.split("_");
+  return (
+    segments.length > 1 &&
+    goFileNameConstraints.has(segments[segments.length - 1])
+  );
+}
+
+function goModelFileNames(names: string[]): Map<string, string> {
+  const fileNames = new Map<string, string>();
+  const taken = new Set(names.filter((name) => !hasGoFileNameConstraint(name)));
+  for (const name of names) {
+    if (!hasGoFileNameConstraint(name)) {
+      fileNames.set(name, name);
+      continue;
+    }
+    let candidate = `${name}_model`;
+    for (let i = 2; taken.has(candidate); i++) {
+      candidate = `${name}_model${i}`;
+    }
+    taken.add(candidate);
+    fileNames.set(name, candidate);
+  }
+  return fileNames;
+}
+
 /**
  * Collects type file definitions from entity TypeDefs and returns template
  * file jobs for generating them under internal/provider/types/. Walks entity
@@ -75,16 +149,17 @@ function getTypeFileJobs(entities: TerraformEntity[]): TemplateFileJob[] {
   }
 
   // Convert collected files to template file jobs.
+  const files = Object.values(additionalFiles).filter((file) => file.filename);
+  const fileNames = goModelFileNames(
+    files.map((file) => sanitizeTFStateName(file.filename)),
+  );
   const jobs: TemplateFileJob[] = [];
-  for (const additionalFile of Object.values(additionalFiles)) {
-    if (!additionalFile.filename) {
-      continue;
-    }
+  for (const additionalFile of files) {
     jobs.push(
       createTemplateFileJob(
         `provider/model.go.stmpl`,
-        `internal/provider/types/${sanitizeTFStateName(
-          additionalFile.filename,
+        `internal/provider/types/${fileNames.get(
+          sanitizeTFStateName(additionalFile.filename),
         )}.go`,
         {
           PackageName: "types",
