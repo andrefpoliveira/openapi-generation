@@ -168,7 +168,7 @@ function templateMethodParametersDocs(operation: Operation): string {
       `\`${acceptOverrideBuilderMethodName(operation)}\``,
       `*${acceptEnumClassName(operation)}*`,
       ":heavy_minus_sign:",
-      acceptOverrideDocDescription(operation),
+      "Sets `Accept` on the request builder.",
       "",
     ]);
   }

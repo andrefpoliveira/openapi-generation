@@ -482,7 +482,7 @@ trackedFiles:
   docs/sdks/obsolete/README.md:
     last_write_checksum: sha1:7f4660f0adea3cd4569bdd3cd18a3f60e4a6f96e
   docs/sdks/sdk/README.md:
-    last_write_checksum: sha1:706e15b34e70192098709d41346aca2204fac31d
+    last_write_checksum: sha1:ea33147b9e31e61d0dac308732d5cc581c4840e5
   docs/sdks/singlebar/README.md:
     last_write_checksum: sha1:483fb767c817868cd8123b3f004e032d2339f477
   docs/sdks/singlefoo/README.md:
