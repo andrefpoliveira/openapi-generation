@@ -1862,8 +1862,16 @@ function hasSensitiveExtras(type: TypeDef, fields: FieldDef[]): boolean {
   );
 }
 
+function sensitiveErrorExtrasField(
+  type: TypeDef,
+  fields: FieldDef[],
+): FieldDef | undefined {
+  if (type.Type.toString() !== "error") return undefined;
+  return fields.find((field) => field.IsAdditionalProperties);
+}
+
 function sensitiveModelSettings() {
-  let enabled = false;
+  const settings = { enabled: false, extra: false, errorExtra: false };
   for (const [, models] of sequencedMapEntries(
     context.Global.AST.BucketedTypes,
   )) {
@@ -1872,14 +1880,14 @@ function sensitiveModelSettings() {
         const kind = type.Type.toString();
         if (kind !== "class" && kind !== "error") continue;
         const fields = sensitiveModelFields(type);
-        if (hasSensitiveExtras(type, fields)) {
-          return { enabled: true, extra: true };
-        }
-        if (fields.length) enabled = true;
+        const extra = hasSensitiveExtras(type, fields);
+        if (fields.length || extra) settings.enabled = true;
+        if (extra) settings.extra = true;
+        if (sensitiveErrorExtrasField(type, fields)) settings.errorExtra = true;
       }
     }
   }
-  return { enabled, extra: false };
+  return settings;
 }
 registerTemplateFunc("sensitiveModelSettings", sensitiveModelSettings);
 
@@ -1904,6 +1912,12 @@ function templateSensitiveFields(type: TypeDef): string {
   }
   if (extra) {
     result += "\n    _sensitive_extra: ClassVar[bool] = True";
+  }
+  const errorExtras = sensitiveErrorExtrasField(type, fields);
+  if (errorExtras) {
+    addImport("typing", "Optional");
+    const name = JSON.stringify(sanitizeFieldName(errorExtras.Name));
+    result += `\n    _sensitive_extra_field: ClassVar[Optional[str]] = ${name}`;
   }
   return result;
 }

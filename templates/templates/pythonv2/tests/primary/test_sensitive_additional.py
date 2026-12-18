@@ -99,6 +99,7 @@ def test_sensitive_additional_properties(render):
     data = SensitiveDetailsErrorData(additional_properties={"code": "private-error"})
     assert "additional_properties='[REDACTED]'" in render(data)
     assert "private-error" not in render(data)
+    assert "additional_properties={}" in render(SensitiveDetailsErrorData(additional_properties={}))
 
     plain = ObjWithStringAdditionalProperties.model_validate({"normalField": "public-field", "extra": "public-extra"})
     assert "extra='public-extra'" in render(plain)

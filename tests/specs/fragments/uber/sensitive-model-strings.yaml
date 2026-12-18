@@ -1,0 +1,54 @@
+openapi: 3.1.0
+security:
+  - apiKeyAuth: []
+  - oauth2: []
+  - clientCredentials: [read, write]
+  - customSchemeAppId: []
+  - basicHttp: []
+  - accessToken: []
+  - {}
+paths:
+  /anything/sensitiveModelStrings:
+    get:
+      operationId: sensitiveModelStrings
+      x-speakeasy-group: sensitiveBodies
+      x-speakeasy-exclude-test-sdk: [cli, csharp, go, mcp-typescript, php, postman, ruby, rust, terraform, typescriptv2, unity]
+      description: >-
+        Exercises masking of sensitive values in model string representations
+        across generation options: optional sensitive scalars of each primitive
+        type, a nullable sensitive property, and a model marked sensitive as a
+        whole that may carry unknown properties.
+      responses:
+        "200":
+          description: Optional sensitive properties and a marked model.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SensitiveOptionalModel"
+components:
+  schemas:
+    SensitiveOptionalModel:
+      type: object
+      properties:
+        label:
+          type: string
+        code:
+          type: string
+          x-speakeasy-param-sensitive: true
+        count:
+          type: integer
+          x-speakeasy-param-sensitive: true
+        enabled:
+          type: boolean
+          x-speakeasy-param-sensitive: true
+        nullableCode:
+          type: [string, "null"]
+          x-speakeasy-param-sensitive: true
+        marked:
+          $ref: "#/components/schemas/SensitiveMarkedModel"
+    SensitiveMarkedModel:
+      type: object
+      x-speakeasy-param-sensitive: true
+      properties:
+        value:
+          type: string

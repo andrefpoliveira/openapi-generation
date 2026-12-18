@@ -96,7 +96,7 @@ func (o *Operation) requestBodyType() *TypeDef {
 	return nil
 }
 
-func isSensitiveBodyType(t *TypeDef) bool {
+func isSensitiveType(t *TypeDef) bool {
 	if t.Format == "password" {
 		return true
 	}
@@ -108,7 +108,7 @@ func isSensitiveBodyType(t *TypeDef) bool {
 }
 
 func (t *TypeDef) ShouldMaskField(field *FieldDef) bool {
-	return field.Const == nil && (isSensitiveBodyType(t) || field.Type.ShouldMaskInString())
+	return field.Const == nil && (isSensitiveType(t) || field.Type.ShouldMaskInString())
 }
 
 // ShouldMaskInString stops at unmarked models, which render their own fields.
@@ -119,7 +119,7 @@ func (t *TypeDef) ShouldMaskInString() bool {
 		if typ == nil || seen[typ] {
 			return false
 		}
-		if isSensitiveBodyType(typ) {
+		if isSensitiveType(typ) {
 			return true
 		}
 		seen[typ] = true
@@ -191,7 +191,7 @@ func (b *sensitiveBodyBuilder) addRoot(t *TypeDef) {
 		if typeID != "" {
 			walkedIDs[typeID] = id
 		}
-		if isSensitiveBodyType(t) {
+		if isSensitiveType(t) {
 			node.sensitive = true
 			return id
 		}
@@ -238,7 +238,7 @@ func sensitiveBodyFieldName(field *FieldDef) string {
 // sensitive, so that schemas without sensitive values are not walked further.
 func containsSensitiveBodyType(t *TypeDef) bool {
 	for _, typ := range t.Walk() {
-		if isSensitiveBodyType(typ) {
+		if isSensitiveType(typ) {
 			return true
 		}
 	}

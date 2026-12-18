@@ -25,6 +25,9 @@ class BaseModel(PydanticBaseModel):
 {{- if $sensitive.extra}}
     _sensitive_extra: ClassVar[bool] = False
 {{- end}}
+{{- if $sensitive.errorExtra}}
+    _sensitive_extra_field: ClassVar[Optional[str]] = None
+{{- end}}
 
     def __repr_args__(self) -> Iterator[Tuple[Optional[str], Any]]:
 {{- if $sensitive.extra}}
@@ -36,7 +39,12 @@ class BaseModel(PydanticBaseModel):
             masked = key in self._sensitive_fields{{if $sensitive.extra}} or (
                 extra is not None and key is not None and extra.get(key) is value
             ){{end}}
-            if masked and value is not None and not isinstance(value, Unset):
+            if (
+                masked
+                and value is not None
+                and not isinstance(value, Unset){{if $sensitive.errorExtra}}
+                and not (key == self._sensitive_extra_field and not value){{end}}
+            ):
                 yield key, "[REDACTED]"
             else:
                 yield key, value

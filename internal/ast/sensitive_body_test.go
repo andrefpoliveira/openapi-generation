@@ -276,6 +276,8 @@ func TestShouldMaskInString(t *testing.T) {
 	assert.True(t, typ.ShouldMaskInString())
 	typ.Extensions.All["x-speakeasy-param-sensitive"] = false
 	assert.False(t, typ.ShouldMaskInString())
+	typ.Format = "password"
+	assert.True(t, typ.ShouldMaskInString())
 }
 
 func TestShouldMaskField(t *testing.T) {

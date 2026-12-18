@@ -4,8 +4,8 @@ features:
 targets:
     - pythonv2
     - javav2
-type: fix
-bump: patch
+type: feat
+bump: minor
 description: mask sensitive fields and password-formatted values with [REDACTED] in Python model repr and str and Java model toString, preserving serialized values
 author: 2ynn
 date: "2026-12-16"
