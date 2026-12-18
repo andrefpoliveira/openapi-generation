@@ -66,10 +66,8 @@ public final class HttpRequest {
     }
 
     /**
-     * Returns whether the response is expected to be a stream (server-sent
-     * events or JSON Lines) that can stay idle between messages. The SDK's
-     * asynchronous client disables the read timeout for such requests; the
-     * overall call timeout still applies.
+     * Returns whether the response is a stream (server-sent events or JSON
+     * Lines) that can stay idle between messages and should not get a read timeout.
      */
     public boolean streaming() {
         return streaming;

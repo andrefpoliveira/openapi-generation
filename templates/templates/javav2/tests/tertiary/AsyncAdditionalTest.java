@@ -558,7 +558,6 @@ public class AsyncAdditionalTest {
                 "unary Accept should select the default client (non-zero read timeout)");
         assertTrue(selectedReadTimeoutMillis(httpClient, selector, "*/*") > 0,
                 "a wildcard Accept without the streaming flag should keep the read timeout");
-        // the streaming flag selects the streaming client whatever the Accept value, and survives toBuilder()
         HttpRequest flagged = acceptRequest("*/*").toBuilder().streaming(true).build();
         assertTrue(flagged.toBuilder().build().streaming());
         assertEquals(0, selectedReadTimeoutMillis(httpClient, selector, flagged.toBuilder().build()));
