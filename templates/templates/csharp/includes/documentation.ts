@@ -235,7 +235,7 @@ function methodParametersDocsSDKs(operation: Operation): SDKDocType[] {
 
   const accept = acceptHeaderOverride(operation);
   if (accept) {
-    const optionalArgs = optionalMethodArgumentNames(operation);
+    const optionalArgs = optionalMethodArgumentDocNames(operation);
     const firstOptional = contents.findIndex(
       (p) => p.Optional || optionalArgs.has(p.Name),
     );
@@ -345,7 +345,7 @@ function methodParametersDocs(operation: Operation): string {
 
   const accept = acceptHeaderOverride(operation);
   if (accept) {
-    const optionalArgs = optionalMethodArgumentNames(operation);
+    const optionalArgs = optionalMethodArgumentDocNames(operation);
     const firstOptional = contents.findIndex(
       (row, i) =>
         i > 0 &&

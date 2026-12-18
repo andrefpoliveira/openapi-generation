@@ -1,0 +1,43 @@
+openapi: 3.1.0
+info:
+  title: Widgets
+  version: 0.0.1
+servers:
+  - url: https://api.example.com
+paths:
+  /widgets/default:
+    get:
+      operationId: getDefault
+      parameters:
+        - name: count
+          in: query
+          required: true
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          $ref: "#/components/responses/Widget"
+  /widgets/nullable:
+    get:
+      operationId: getNullable
+      parameters:
+        - name: foo
+          in: query
+          required: true
+          schema:
+            type: [string, "null"]
+      responses:
+        "200":
+          $ref: "#/components/responses/Widget"
+components:
+  responses:
+    Widget:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+        text/plain:
+          schema:
+            type: string

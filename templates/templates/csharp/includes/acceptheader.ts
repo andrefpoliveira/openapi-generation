@@ -162,11 +162,16 @@ function firstOptionalArgumentIndex(args: MethodArgument[]): number {
 }
 
 // @ts-ignore
-function optionalMethodArgumentNames(op: Operation): Set<string> {
+function optionalMethodArgumentDocNames(op: Operation): Set<string> {
   const args = getMethodArguments(op);
-  return new Set(
-    args.slice(firstOptionalArgumentIndex(args)).map((a) => a.Name),
-  );
+  const first = firstOptionalArgumentIndex(args);
+  const owner = op.Request?.Field.Type;
+  return new Set([
+    ...args.slice(first).map((a) => a.Name),
+    ...getMethodParameters(op)
+      .slice(first)
+      .map((f) => sanitizeOwnedFieldName(f.Name, owner)),
+  ]);
 }
 
 // @ts-ignore

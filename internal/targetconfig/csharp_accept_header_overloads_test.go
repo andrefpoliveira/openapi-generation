@@ -162,7 +162,30 @@ csharp:
 }
 
 func TestCsharpAcceptHeaderOverloadsDocumentsOptionalRequestAfterSelection(t *testing.T) {
-	spec, err := os.ReadFile(filepath.Join("testdata", "csharp-accept-header-override", "openapi.yaml"))
+	sdkDir := generateCsharpAcceptHeaderSDK(t, "openapi.yaml", "  maxMethodParams: 0\n")
+
+	sdk, err := os.ReadFile(filepath.Join(sdkDir, "src", "Widgets", "SDK.cs"))
+	require.NoError(t, err)
+	require.Regexp(t, `GetReportAcceptEnum\w* acceptHeaderOverride,\s+GetReportRequest\? request = null`, string(sdk))
+
+	requireDocumentedBefore(t, sdkDir, "GetReport", "acceptHeaderOverride", "request")
+}
+
+func TestCsharpAcceptHeaderOverloadsDocumentsFlattenedArgumentsAfterSelection(t *testing.T) {
+	sdkDir := generateCsharpAcceptHeaderSDK(t, "flattened.yaml", "")
+
+	sdk, err := os.ReadFile(filepath.Join(sdkDir, "src", "Widgets", "SDK.cs"))
+	require.NoError(t, err)
+	require.Regexp(t, `GetDefaultAcceptEnum acceptHeaderOverride,\s+long count = 10`, string(sdk))
+	require.Regexp(t, `GetNullableAcceptEnum acceptHeaderOverride,\s+string\? foo = null`, string(sdk))
+
+	requireDocumentedBefore(t, sdkDir, "GetDefault", "acceptHeaderOverride", "Count")
+	requireDocumentedBefore(t, sdkDir, "GetNullable", "acceptHeaderOverride", "Foo")
+}
+
+func generateCsharpAcceptHeaderSDK(t *testing.T, specName, csharpConfig string) string {
+	t.Helper()
+	spec, err := os.ReadFile(filepath.Join("testdata", "csharp-accept-header-override", specName))
 	require.NoError(t, err)
 
 	sdkDir := t.TempDir()
@@ -175,27 +198,26 @@ csharp:
   version: 0.0.1
   packageName: Widgets
   dotnetVersion: net8.0
-  maxMethodParams: 0
   acceptHeaderOverloads: true
-`), 0o644))
+`+csharpConfig), 0o644))
 
 	generator, err := generate.New()
 	require.NoError(t, err)
 	ctx := generationaccess.WithDirect(context.Background(), generationaccess.ElectAGPL())
 	require.Empty(t, generator.Generate(ctx, spec, "openapi.yaml", "csharp", sdkDir, false, false))
+	return sdkDir
+}
 
-	sdk, err := os.ReadFile(filepath.Join(sdkDir, "src", "Widgets", "SDK.cs"))
-	require.NoError(t, err)
-	require.Regexp(t, `GetReportAcceptEnum\w* acceptHeaderOverride,\s+GetReportRequest\? request = null`, string(sdk))
-
+func requireDocumentedBefore(t *testing.T, sdkDir, method, first, second string) {
+	t.Helper()
 	docs, err := os.ReadFile(filepath.Join(sdkDir, "docs", "sdks", "sdk", "README.md"))
 	require.NoError(t, err)
-	_, report, found := strings.Cut(string(docs), "## GetReport")
-	require.True(t, found)
-	report, _, _ = strings.Cut(report, "\n## ")
-	selection := strings.Index(report, "| `acceptHeaderOverride` ")
-	request := strings.Index(report, "| `request` ")
-	require.NotEqual(t, -1, selection)
-	require.NotEqual(t, -1, request)
-	require.Less(t, selection, request)
+	_, section, found := strings.Cut(string(docs), "## "+method+"\n")
+	require.True(t, found, method)
+	section, _, _ = strings.Cut(section, "\n## ")
+	firstRow := strings.Index(section, "| `"+first+"` ")
+	secondRow := strings.Index(section, "| `"+second+"` ")
+	require.NotEqual(t, -1, firstRow, method)
+	require.NotEqual(t, -1, secondRow, method)
+	require.Less(t, firstRow, secondRow, method)
 }
