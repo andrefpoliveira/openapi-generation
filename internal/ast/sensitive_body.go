@@ -28,6 +28,8 @@ type SensitiveBodyNode struct {
 	Fields []SensitiveBodyField
 	// Item is the schema of array items.
 	Item int
+	// StreamItem retains the item schema for non-streaming responses on the same operation.
+	StreamItem int
 	// Values is the schema of map values and additional properties.
 	Values int
 	// Variants are union members; the member a value matches is not known.
@@ -265,6 +267,9 @@ func (b *sensitiveBodyBuilder) build() *SensitiveBodyGraph {
 		out := graph.Nodes[remap[i]]
 		if node.sensitive || node.stream {
 			out.Sensitive = true
+			if node.stream {
+				out.StreamItem = remap[node.item]
+			}
 			continue
 		}
 		out.Values = remap[node.values]

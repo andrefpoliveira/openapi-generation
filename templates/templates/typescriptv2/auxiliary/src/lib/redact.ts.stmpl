@@ -1,10 +1,11 @@
 const credentialHeaders = new Set<string>({{templateCredentialHeaders}});
-const urlHeaders = new Set(["location", "content-location", "link", "referer"]);
+const urlHeaders = new Set(["location", "content-location", "link", "referer", "refresh"]);
 const mask = "[REDACTED]";
 
 export function displayHeader(name: string, value: string): string {
   const key = name.toLowerCase();
-  return credentialHeaders.has(key) || urlHeaders.has(key) ? mask : value;
+  if (credentialHeaders.has(key) || urlHeaders.has(key)) return mask;
+  return /(?:^|-)(?:authorization|api-key|auth-key|subscription-key|secret|password|(?:auth|access|refresh|security|subject)-token)$/.test(key) ? mask : value;
 }
 
 export function displayURL(value: string): string {
@@ -34,7 +35,12 @@ export type BodyGraph = {
 };
 
 {{- $rules := templateTypeScriptRedactGraphs }}
-const streams = new Set<string>({{$rules.Streams}});
+const requestStreams = new Set<string>({{$rules.RequestStreams}});
+
+export function isStreamingRequest(operationID: string): boolean {
+  return requestStreams.has(operationID);
+}
+
 {{- if $rules.HasGraphs }}
 const unmarked = new Set<string>({{$rules.Unmarked}});
 const graphs = new Map<string, Record<"request" | "response", BodyGraph | undefined>>([
@@ -42,9 +48,8 @@ const graphs = new Map<string, Record<"request" | "response", BodyGraph | undefi
 ]);
 {{- end }}
 
-export function bodyPolicy(operationID: string | undefined, direction: "request" | "response"): BodyGraph | "omit" | "stream" | undefined {
+export function bodyGraph(operationID: string | undefined, {{if not $rules.HasGraphs}}_{{end}}direction: "request" | "response"): BodyGraph | "omit" | undefined {
   if (operationID === undefined) return "omit";
-  if (streams.has(direction + ":" + operationID)) return "stream";
   {{- if $rules.HasGraphs }}
   const rule = graphs.get(operationID);
   if (rule) return rule[direction];

@@ -422,3 +422,21 @@ test("fallback rendering uses error schema fields and truncates only sanitized t
   );
   expect(String(err) + err.stack).not.toContain("probe-secret");
 });
+
+test("a text error containing valid JSON stays out of the fallback message", async () => {
+  const body = '"probe-text"';
+  const sdk = new SDK({
+    httpClient: new HTTPClient({
+      fetcher: async () =>
+        new Response(body, {
+          status: 400,
+          headers: { "content-type": "text/plain" },
+        }),
+    }),
+  });
+  const err = await sdk.errors.statusGetXSpeakeasyErrors(400).catch((e) => e);
+  expect(err).toBeInstanceOf(APIError);
+  expect(err.httpMeta.body).toBe(body);
+  expect(err.message).toContain("Body: <omitted>");
+  expect(String(err) + err.stack).not.toContain("probe-text");
+});

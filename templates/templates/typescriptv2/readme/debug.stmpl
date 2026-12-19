@@ -1,18 +1,8 @@
 {{- $sdkName := (sanitizeClassName .Global.AST.MainSDK.Type.Name) -}}
-You can set up your SDK to emit debug logs for SDK requests and responses.
-
-You can pass a logger that matches `console`'s interface as an SDK option.
+To log HTTP requests and responses, pass a logger with the same interface as `console`.
 
 > [!WARNING]
-> Use debug logging only during local development. Both loggers mask Authorization, Proxy-Authorization, X-API-Key, Cookie, Set-Cookie and declared authentication headers on requests and responses. They also mask Location, Content-Location, Link and Referer, and hide all query names and values in URLs.
->
-> In JSON and multipart previews, the SDK masks non-null values under credential header names and keys ending in secret, token, password, API key, private key, credential or access key, including plurals. Matching ignores case, whitespace, periods, hyphens and underscores. This includes page tokens, so you can see that a cursor is present but cannot compare its value across requests. Pagination uses the original cursor.
->
-> The SDK also masks fields marked with `x-speakeasy-param-sensitive: true` or `format: password` in the generated schema. Markers lost during schema normalization, including some markers beside references, cannot be applied. The SDK omits free text, streams, file contents and filenames, unsupported formats, malformed bodies and previews over 64 KiB.
->
-> Default HTTP error messages apply the same masking to JSON bodies even when debug logging is off. They omit non-JSON bodies and bodies without operation context, including OAuth token failures.
->
-> Paths, other headers, unrecognized fields, typed errors and application-provided messages can still contain secrets. Avoid logging entire errors or raw HTTP metadata. Check custom hooks and loggers before sharing diagnostics.
+> Enable debug logging only during local development. Check logs for secrets before sharing them and avoid logging entire errors or raw HTTP metadata.
 
 ```typescript
 import { {{$sdkName}} } from "{{.Global.Config.PackageName}}";
@@ -23,3 +13,22 @@ const sdk = new {{$sdkName}}({ {{constants.debugLogger}}: console });
 
 You can also enable a default debug logger by setting an environment variable `{{ templateDebugEnvVar }}` to `true`, `1`, `yes` or `on` (case-insensitive). Any other value leaves it off.
 {{- end }}
+
+**What the SDK masks**
+
+- Request and response URLs hide credentials, fragments and the entire query, including parameter names. Response logs show the numeric status code.
+- Header values are masked for Authorization, Proxy-Authorization, X-API-Key, Cookie, Set-Cookie, declared API key headers and common credential names such as X-Auth-Token and X-Client-Secret. Location, Content-Location, Link, Referer and Refresh are also masked.
+- In JSON and multipart previews, the SDK masks non-null values under credential header names and keys ending in secret, token, password, API key, private key, credential or access key, including plurals. Matching ignores case, whitespace, periods, hyphens and underscores. This hides page tokens and counters such as `max_tokens`. Pagination still uses the original cursor.
+- The SDK also masks fields marked with `x-speakeasy-param-sensitive: true` or `format: password` in the generated schema.
+
+**What the SDK omits**
+
+- Streams, plain text bodies, unsupported formats, malformed data and bodies that do not match a marked schema are omitted. JSON responses can still be previewed when the same operation also supports streaming.
+- Previews are limited to 64 KiB and 250 ms of reading. JSON traversal stops after 4,096 values or 48 levels of nesting. Exceeding a limit omits the preview. The byte limit includes files in multipart bodies.
+- Multipart logs show name and value pairs, with file contents and filenames omitted.
+
+Default HTTP error messages apply the same masking to JSON even when debug logging is off. The SDK reserializes the JSON, which can change number formatting or precision. It omits non-JSON bodies and bodies without operation context, including OAuth token failures. Raw body access is unchanged.
+
+**What can still contain secrets**
+
+Check URL paths, other headers (including custom security headers set by hooks), unrecognized fields, multipart text values, typed errors and application messages. Markers that do not survive schema processing, such as some annotations alongside `$ref`, cannot protect a field.

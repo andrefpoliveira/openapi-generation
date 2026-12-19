@@ -162,6 +162,10 @@ func TestSensitiveBodyGraphStreamsAndAbsence(t *testing.T) {
 	require.NotNil(t, g)
 	assert.True(t, isSensitiveAt(g, g.Roots), "a stream holding sensitive values is sensitive as a whole")
 
+	item := g.Nodes[g.Roots[0]].StreamItem
+	require.NotZero(t, item)
+	assert.True(t, isSensitiveAt(g, sensitiveChild(g, []int{item}, "token")))
+
 	plain := class("Plain", field("secret", plainString()))
 	assert.Nil(t, responseOperation(plain).SensitiveResponseBodyGraph())
 	assert.Nil(t, responseOperation(&TypeDef{Type: DataTypeEventStream, ItemType: plain}).SensitiveResponseBodyGraph())

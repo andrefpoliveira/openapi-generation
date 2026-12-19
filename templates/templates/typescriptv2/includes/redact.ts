@@ -69,7 +69,8 @@ function renderTypeScriptGraph(graph: SensitiveBodyGraph | null): string {
     }
     return `{ ${fields.join(",")} }`;
   });
-  return `{ roots: [${graph.Roots.join(",")}], nodes: [${nodes.join(",")}] }`;
+  const roots = graph.Roots.map((id) => graph.Nodes[id]?.StreamItem || id);
+  return `{ roots: [${roots.join(",")}], nodes: [${nodes.join(",")}] }`;
 }
 
 function templateTypeScriptRedactGraphs() {
@@ -90,7 +91,7 @@ function templateTypeScriptRedactGraphs() {
   }
 
   const known = new Set<string>();
-  const streams = new Set<string>();
+  const requestStreams = new Set<string>();
   for (const op of operations) {
     known.add(op.ID);
     const body = op.Arguments.BodyField ?? op.Request?.RequestBody;
@@ -100,19 +101,7 @@ function templateTypeScriptRedactGraphs() {
         body.Type.Type.toString(),
       )
     ) {
-      streams.add("request:" + op.ID);
-    }
-    if (
-      op.Response?.Responses.some((r) =>
-        r.Content.some(
-          (c) =>
-            c.SerializationMethod === "jsonl" ||
-            c.SerializationMethod === "eventstream" ||
-            c.Content?.Type.Type.toString() === "response-stream",
-        ),
-      )
-    ) {
-      streams.add("response:" + op.ID);
+      requestStreams.add(op.ID);
     }
   }
 
@@ -131,7 +120,7 @@ function templateTypeScriptRedactGraphs() {
     HasGraphs: rules.size > 0,
     Graphs: graphs.join(",\n"),
     Unmarked: JSON.stringify([...known].sort()),
-    Streams: JSON.stringify([...streams].sort()),
+    RequestStreams: JSON.stringify([...requestStreams].sort()),
   };
 }
 registerTemplateFunc(

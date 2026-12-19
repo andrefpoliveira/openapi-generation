@@ -39,6 +39,11 @@ export function debugAttempt(
       });
     } catch {
       failed = true;
+      try {
+        logger.log("Failed to write debug log");
+      } catch {
+        return;
+      }
     }
   };
 }

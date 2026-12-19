@@ -3,7 +3,8 @@
  */
 
 import {
-  bodyPolicy,
+  bodyGraph,
+  isStreamingRequest,
   isCredential,
   type BodyGraph,
   type BodyNode,
@@ -150,26 +151,27 @@ export async function previewBody(
 ): Promise<unknown> {
   try {
     const type = mediaType(message);
-    const policy = bodyPolicy(operationID, direction);
     if (
-      policy === "stream" ||
+      (direction === "request" && isStreamingRequest(operationID)) ||
       /(?:^|[+/])(?:jsonl|(?:x-)?ndjson|event-stream)$/.test(type)
     )
       return "<stream>";
-    if (!message.body) return "<empty>";
-    if (policy === "omit" || (!isJSON(type) && type !== "multipart/form-data"))
+    if (message.body === null) return "<empty>";
+    const graph = bodyGraph(operationID, direction);
+    if (graph === "omit" || (!isJSON(type) && type !== "multipart/form-data"))
       return omitted;
     const bytes = await readPreview(message);
     if (!bytes) return omitted;
+    if (!bytes.length) return "<empty>";
     if (type === "multipart/form-data") {
       const form = await new Response(bytes, {
         headers: message.headers,
       }).formData();
-      return multipartPreview(form, policy);
+      return multipartPreview(form, graph);
     }
     return redactJSON(
       new TextDecoder("utf-8", { fatal: true }).decode(bytes),
-      policy,
+      graph,
     );
   } catch {
     return omitted;
@@ -183,16 +185,15 @@ export function errorBody(
 ): string {
   if (!body) return '""';
   try {
-    const policy = bodyPolicy(operationID, "response");
+    const graph = bodyGraph(operationID, "response");
     if (
-      policy === "omit" ||
-      policy === "stream" ||
+      graph === "omit" ||
       !isJSON(mediaType(response)) ||
       body.length > maxBytes ||
       new TextEncoder().encode(body).byteLength > maxBytes
     )
       return omitted;
-    return JSON.stringify(redactJSON(body, policy));
+    return JSON.stringify(redactJSON(body, graph));
   } catch {
     return omitted;
   }

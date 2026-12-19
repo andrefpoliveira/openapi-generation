@@ -2144,6 +2144,7 @@ declare global {
     Fields?: { Name: string; Node: number }[];
     /** Schema of array items. */
     Item: number;
+    StreamItem: number;
     /** Schema of map values and additional properties. */
     Values: number;
     /** Union members. */

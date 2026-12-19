@@ -443,3 +443,25 @@ test.each([401, 200])(
     expect(String(err) + err.cause.stack).not.toContain("probe-token");
   },
 );
+
+test("unexpected OAuth token types stay out of the error and cause", async () => {
+  const sdk = new SDK({
+    serverURL: "https://example.invalid",
+    oauth2: {
+      clientID: "example",
+      clientSecret: "sample",
+      username: "user",
+      password: "pass",
+    },
+    httpClient: new HTTPClient({
+      fetcher: async () =>
+        Response.json({ access_token: "a", token_type: "probe-type" }),
+    }),
+  });
+  const err = await sdk.products.list().catch((e) => e);
+  expect(err.cause).toBeInstanceOf(Error);
+  expect(err.cause.message).toContain("Unexpected token type");
+  expect(
+    String(err) + err.stack + String(err.cause) + err.cause.stack,
+  ).not.toContain("probe-type");
+});

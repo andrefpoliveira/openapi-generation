@@ -14,3 +14,30 @@ test("header matching ignores casing and preserves ordinary values", () => {
   expect(displayHeader("SeT-coOkie", "a=1, b=2")).toBe("[REDACTED]");
   expect(displayHeader("Content-Type", "text/plain")).toBe("text/plain");
 });
+
+test("header rules mask credential and redirect values without hiding counters", () => {
+  for (const name of [
+    "X-Security-Secret",
+    "X-Client-Secret",
+    "X-Auth-Token",
+    "X-Amz-Security-Token",
+    "X-Access-Token",
+    "X-Subject-Token",
+    "Api-Key",
+    "X-Authorization",
+    "X-Auth-Key",
+    "Ocp-Apim-Subscription-Key",
+    "Refresh",
+  ]) {
+    expect(displayHeader(name, "probe")).toBe("[REDACTED]");
+  }
+  for (const name of [
+    "Access-Control-Allow-Credentials",
+    "X-RateLimit-Remaining-Tokens",
+    "X-RateLimit-Limit-Tokens",
+    "X-RateLimit-Reset-Tokens",
+    "X-Continuation-Token",
+  ]) {
+    expect(displayHeader(name, "visible")).toBe("visible");
+  }
+});

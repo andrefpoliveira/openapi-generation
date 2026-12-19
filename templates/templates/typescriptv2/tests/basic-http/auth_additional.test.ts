@@ -34,7 +34,7 @@ test("Basic Auth Operation Optional", async () => {
   await expect(sdk2.auth.basicAuthOptional({})).rejects.toThrow();
 });
 
-test("basic authentication is masked without environment support", async () => {
+test("basic authentication and error tokens are masked in diagnostics", async () => {
   const calls: unknown[] = [];
   const record = (...args: unknown[]) => {
     calls.push(...args);

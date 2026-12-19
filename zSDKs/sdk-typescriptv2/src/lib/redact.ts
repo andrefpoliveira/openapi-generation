@@ -10,12 +10,22 @@ const credentialHeaders = new Set<string>([
   "set-cookie",
   "x-api-key",
 ]);
-const urlHeaders = new Set(["location", "content-location", "link", "referer"]);
+const urlHeaders = new Set([
+  "location",
+  "content-location",
+  "link",
+  "referer",
+  "refresh",
+]);
 const mask = "[REDACTED]";
 
 export function displayHeader(name: string, value: string): string {
   const key = name.toLowerCase();
-  return credentialHeaders.has(key) || urlHeaders.has(key) ? mask : value;
+  if (credentialHeaders.has(key) || urlHeaders.has(key)) return mask;
+  return /(?:^|-)(?:authorization|api-key|auth-key|subscription-key|secret|password|(?:auth|access|refresh|security|subject)-token)$/
+      .test(key)
+    ? mask
+    : value;
 }
 
 export function displayURL(value: string): string {
@@ -43,20 +53,17 @@ export type BodyGraph = {
   roots: number[];
   nodes: BodyNode[];
 };
-const streams = new Set<string>([
-  "response:chat",
-  "response:getAsset",
-  "response:getBinaryDefaultResponse",
-  "response:postFile",
-  "response:renderAsset",
-]);
+const requestStreams = new Set<string>([]);
 
-export function bodyPolicy(
+export function isStreamingRequest(operationID: string): boolean {
+  return requestStreams.has(operationID);
+}
+
+export function bodyGraph(
   operationID: string | undefined,
-  direction: "request" | "response",
-): BodyGraph | "omit" | "stream" | undefined {
+  _direction: "request" | "response",
+): BodyGraph | "omit" | undefined {
   if (operationID === undefined) return "omit";
-  if (streams.has(direction + ":" + operationID)) return "stream";
   return undefined;
 }
 

@@ -304,4 +304,139 @@ test("a throwing groupEnd closes the outer group and cannot retry dispatch", asy
   expect(log).toHaveBeenCalledWith("authorization: [REDACTED]");
   expect(inspect(log.mock.calls)).not.toContain("probe-oauth");
   expect(groupEnd).toHaveBeenCalledTimes(2);
+  expect(log).toHaveBeenLastCalledWith("Failed to write debug log");
+});
+
+test.each([
+  { debug: false, operation: "SSE" },
+  { debug: true, operation: "SSE" },
+  { debug: false, operation: "binary" },
+  { debug: true, operation: "binary" },
+])(
+  "JSON errors on a $operation operation retain safe fields (debug $debug)",
+  async ({ debug, operation }) => {
+    vi.stubEnv("SPEAKEASY_DEBUG", "false");
+    const { logger, output } = capture();
+    const body = { message: "overloaded", token: "probe-token" };
+    const sdk = new SDK({
+      ...(debug ? { debugLogger: logger } : {}),
+      httpClient: new HTTPClient({
+        fetcher: async () => Response.json(body, { status: 400 }),
+      }),
+    });
+    const request =
+      operation === "SSE"
+        ? sdk.eventstreams.chat({ prompt: "hello" })
+        : sdk.responseBodies.responseBodyBytesGet();
+    const err = await request.catch((e) => e);
+    expect(err).toBeInstanceOf(APIError);
+    expect(err.httpMeta.body).toBe(JSON.stringify(body));
+    expect(err.message).toContain(
+      'Body: {"message":"overloaded","token":"[REDACTED]"}',
+    );
+    expect(String(err) + err.stack + output()).not.toContain("probe-");
+    if (debug) expect(output()).toContain("overloaded");
+  },
+);
+
+test("JSON errors on a JSON Lines operation mask marked item fields", async () => {
+  const { logger, output } = capture();
+  const body = {
+    message: "overloaded",
+    token: "probe-token",
+    value: "probe-marked",
+  };
+  const sdk = new SDK({
+    debugLogger: logger,
+    httpClient: new HTTPClient({
+      fetcher: async () =>
+        Response.json(body, {
+          status: 400,
+          headers: { "content-type": "application/problem+json" },
+        }),
+    }),
+  });
+  const err = await sdk.sensitiveBodies.streamRedaction().catch((e) => e);
+  expect(err).toBeInstanceOf(APIError);
+  expect(err.httpMeta.body).toBe(JSON.stringify(body));
+  expect(err.message).toContain(
+    'Body: {"message":"overloaded","token":"[REDACTED]","value":"[REDACTED]"}',
+  );
+  expect(output()).toContain("value: '[REDACTED]'");
+  expect(output()).toContain("overloaded");
+  expect(String(err) + err.stack + output()).not.toContain("probe-");
+});
+
+test("a JSON success on an SSE operation gets a redacted preview", async () => {
+  const { logger, output } = capture();
+  const sdk = new SDK({
+    debugLogger: logger,
+    httpClient: new HTTPClient({
+      fetcher: async () =>
+        Response.json([{ data: "[DONE]", token: "probe-token" }]),
+    }),
+  });
+  await sdk.eventstreams.chat({ prompt: "hello" });
+  expect(output()).toContain("[DONE]");
+  expect(output()).toContain("token: '[REDACTED]'");
+  expect(output()).not.toContain("probe-");
+});
+
+test("custom security headers are masked after the hook runs", async () => {
+  const { logger, output } = capture();
+  let wire: string | null = null;
+  const sdk = new SDK({
+    security: { customSchemeAppId: { appId: "app-1", secret: "probe-hook" } },
+    debugLogger: logger,
+    httpClient: new HTTPClient({
+      fetcher: async (request) => {
+        wire = (request as Request).headers.get("x-security-secret");
+        return new Response(null, {
+          status: 200,
+          headers: {
+            "X-Subject-Token": "probe-response",
+            Refresh: "0; url=https://example.invalid/?code=probe-url",
+          },
+        });
+      },
+    }),
+  });
+  await sdk.authNew.customSchemeAppId();
+  expect(wire).toBe("probe-hook");
+  expect(output()).toContain("x-security-app-id: app-1");
+  expect(output()).toContain("x-security-secret: [REDACTED]");
+  expect(output()).toContain("x-subject-token: [REDACTED]");
+  expect(output()).toContain("refresh: [REDACTED]");
+  expect(output()).not.toContain("probe-");
+});
+
+test("multipart diagnostics hide marked metadata and files while preserving the upload", async () => {
+  const { logger, output } = capture();
+  const sdk = new SDK({
+    debugLogger: logger,
+    httpClient: new HTTPClient({
+      fetcher: async (request) => {
+        const form = await (request as Request).formData();
+        expect(form.get("metadata")).toContain("probe-metadata");
+        expect(form.getAll("tokens")).toEqual(["probe-one", "probe-two"]);
+        const file = form.get("file") as File;
+        expect(file.name).toBe("probe-name.txt");
+        expect(await file.text()).toBe("probe-content");
+        return new Response(null);
+      },
+    }),
+  });
+  await sdk.sensitiveBodies.multipartRedaction({
+    name: "ordinary",
+    metadata: { value: "probe-metadata" },
+    tokens: ["probe-one", "probe-two"],
+    file: {
+      fileName: "probe-name.txt",
+      content: new TextEncoder().encode("probe-content"),
+    },
+  });
+  expect(output()).not.toContain("probe-");
+  expect(output()).toContain("ordinary");
+  expect(output()).toContain("<file>");
+  expect(output()).toContain("[REDACTED]");
 });

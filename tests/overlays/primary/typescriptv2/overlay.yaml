@@ -38,7 +38,9 @@ actions:
         get:
           operationId: listDiagnosticPages
           x-speakeasy-group: sensitiveBodies
-          description: Cursor pagination with alternative header and query credentials.
+          description: >-
+            Checks that debug logs hide page tokens and the declared header
+            even when the operation uses query authentication.
           security:
             - tenantKey: []
             - queryKey: []
