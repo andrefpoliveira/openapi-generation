@@ -9,6 +9,7 @@ import { HTTPClient, isAbortError, isTimeoutError, isConnectionError } from "./h
 import { combineSignals{{- if requestExtrasEnabled }}, isPlainObject{{- end }} } from "./primitives.js";
 import { SecurityState } from "./security.js";
 import { retry, RetryConfig } from "./retries.js";
+import { rememberFormPreview } from "./body-preview.js";
 import { debugAttempt } from "./debug.js";
 import { Logger } from "./logger.js";
 import { encodeForm } from "./encodings.js";
@@ -336,7 +337,11 @@ export class ClientSDK {
       return ERR(new UnexpectedClientError("Create request hook failed to execute", { cause: err }));
     }
 
-    return OK(new Request(input.url, input.options));
+    const request = new Request(input.url, input.options);
+    if (this.{{$logger}}) {
+      rememberFormPreview(request, input.options?.body, context.{{constants.hookContext.operationID}});
+    }
+    return OK(request);
   }
 
 {{ addErrorTypeImport "RequestAbortedError" "lib" }}
@@ -367,7 +372,7 @@ export class ClientSDK {
           attempt = new Request(cloned, { signal: combined });
         }
         const req = await this.{{$hooks}}.beforeRequest(context, attempt)
-        const log = this.{{$logger}} && debugAttempt(this.{{$logger}}, req, context.{{constants.hookContext.operationID}});
+        const log = this.{{$logger}} && debugAttempt(this.{{$logger}}, req, context.{{constants.hookContext.operationID}}, req === attempt ? request : undefined);
         if (log) await log();
 
         let response = await this.{{$httpClient}}.request(req);

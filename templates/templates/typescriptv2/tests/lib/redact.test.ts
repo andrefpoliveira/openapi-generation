@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { displayHeader, displayURL } from "../../lib/redact.js";
+import { displayHeader, displayURL, isCredential } from "../../lib/redact.js";
 
 test("URL labels strip userinfo, fragment and the entire query", () => {
   expect(
@@ -30,6 +30,7 @@ test("header rules mask credential and redirect values without hiding counters",
     "Refresh",
   ]) {
     expect(displayHeader(name, "probe")).toBe("[REDACTED]");
+    if (name !== "Refresh") expect(isCredential(name)).toBe(true);
   }
   for (const name of [
     "Access-Control-Allow-Credentials",

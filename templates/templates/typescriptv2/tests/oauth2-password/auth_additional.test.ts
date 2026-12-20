@@ -444,7 +444,10 @@ test.each([401, 200])(
   },
 );
 
-test("unexpected OAuth token types stay out of the error and cause", async () => {
+test.each([
+  ['{"access_token":PROBE}', "Invalid JSON in OAuth2 token response"],
+  ['{"access_token":"a","token_type":"PROBE"}', "Unexpected token type"],
+])("OAuth failures omit token values for %s", async (body, message) => {
   const sdk = new SDK({
     serverURL: "https://example.invalid",
     oauth2: {
@@ -455,13 +458,13 @@ test("unexpected OAuth token types stay out of the error and cause", async () =>
     },
     httpClient: new HTTPClient({
       fetcher: async () =>
-        Response.json({ access_token: "a", token_type: "probe-type" }),
+        new Response(body, { headers: { "content-type": "application/json" } }),
     }),
   });
   const err = await sdk.products.list().catch((e) => e);
   expect(err.cause).toBeInstanceOf(Error);
-  expect(err.cause.message).toContain("Unexpected token type");
+  expect(err.cause.message).toContain(message);
   expect(
     String(err) + err.stack + String(err.cause) + err.cause.stack,
-  ).not.toContain("probe-type");
+  ).not.toMatch(/probe/i);
 });

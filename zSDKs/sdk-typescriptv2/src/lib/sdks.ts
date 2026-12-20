@@ -14,6 +14,7 @@ import {
 import { ERR, OK, Result } from "../types/fp.js";
 import { WebhookAuthenticationError } from "../types/webhooks.js";
 import { stringToBase64 } from "./base64.js";
+import { rememberFormPreview } from "./body-preview.js";
 import { SDK_METADATA, SDKOptions, serverURLFromOptions } from "./config.js";
 import { debugAttempt } from "./debug.js";
 import { encodeForm } from "./encodings.js";
@@ -321,7 +322,11 @@ export class ClientSDK {
       );
     }
 
-    return OK(new Request(input.url, input.options));
+    const request = new Request(input.url, input.options);
+    if (this.__logger) {
+      rememberFormPreview(request, input.options?.body, context.operationID);
+    }
+    return OK(request);
   }
 
   public async _do(
@@ -356,7 +361,12 @@ export class ClientSDK {
         }
         const req = await this.__hooks.beforeRequest(context, attempt);
         const log = this.__logger
-          && debugAttempt(this.__logger, req, context.operationID);
+          && debugAttempt(
+            this.__logger,
+            req,
+            context.operationID,
+            req === attempt ? request : undefined,
+          );
         if (log) await log();
 
         let response = await this.__httpClient.request(req);

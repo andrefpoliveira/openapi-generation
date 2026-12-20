@@ -17,17 +17,17 @@ You can also enable a default debug logger by setting an environment variable `{
 **What the SDK masks**
 
 - Request and response URLs hide credentials, fragments and the entire query, including parameter names. Response logs show the numeric status code.
-- Header values are masked for Authorization, Proxy-Authorization, X-API-Key, Cookie, Set-Cookie, declared API key headers and common credential names such as X-Auth-Token and X-Client-Secret. Location, Content-Location, Link, Referer and Refresh are also masked.
+- Header values are masked for Authorization, Proxy-Authorization, X-API-Key, Cookie, Set-Cookie, API key headers used by global or operation security schemes and common credential names such as X-Auth-Token and X-Client-Secret. Location, Content-Location, Link, Referer and Refresh are also masked.
 - In JSON and multipart previews, the SDK masks non-null values under credential header names and keys ending in secret, token, password, API key, private key, credential or access key, including plurals. Matching ignores case, whitespace, periods, hyphens and underscores. This hides page tokens and counters such as `max_tokens`. Pagination still uses the original cursor.
 - The SDK also masks fields marked with `x-speakeasy-param-sensitive: true` or `format: password` in the generated schema.
 
 **What the SDK omits**
 
 - Streams, plain text bodies, unsupported formats, malformed data and bodies that do not match a marked schema are omitted. JSON responses can still be previewed when the same operation also supports streaming.
-- Previews are limited to 64 KiB and 250 ms of reading. JSON traversal stops after 4,096 values or 48 levels of nesting. Exceeding a limit omits the preview. The byte limit includes files in multipart bodies.
-- Multipart logs show name and value pairs, with file contents and filenames omitted.
+- JSON previews are limited to 64 KiB and 250 ms of reading. JSON traversal stops after 4,096 values or 48 levels of nesting. Exceeding a limit omits the preview.
+- Multipart request previews use the original form fields. Files appear as `<file>` without their names or contents. The 64 KiB limit counts field names and text values. The SDK omits multipart responses and uploads when a hook replaces the request.
 
-Default HTTP error messages apply the same masking to JSON even when debug logging is off. The SDK reserializes the JSON, which can change number formatting or precision. It omits non-JSON bodies and bodies without operation context, including OAuth token failures. Raw body access is unchanged.
+Default HTTP error messages apply the same masking to JSON even when debug logging is off. The SDK reserializes the JSON, which can change number formatting or precision. It omits non-JSON bodies, text containing the Unicode replacement character and bodies without operation context, including OAuth token failures. Raw body access is unchanged.
 
 **What can still contain secrets**
 

@@ -52,7 +52,15 @@ test.each(
         fetcher: async (input) => {
           wire.push(input as Request);
           return Response.json(
-            { detail: "visible", signingSecret: "probe-body" },
+            {
+              detail: "visible",
+              signingSecret: "probe-body",
+              headers: {
+                "X-Authorization": "probe-auth",
+                x_auth_key: "probe-auth-key",
+                "Ocp-Apim-Subscription-Key": "probe-subscription",
+              },
+            },
             {
               status,
               statusText: "probe-status",
@@ -83,6 +91,7 @@ test.each(
     expect(error).toBeInstanceOf(APIError);
     expect(error.message + String(error) + error.stack).not.toContain("probe-");
     expect(error.message).toContain('"signingSecret":"[REDACTED]"');
+    expect(error.message).toContain('"X-Authorization":"[REDACTED]"');
     expect(error.httpMeta.body).toContain("probe-body");
     expect(wire).toHaveLength(1);
     expect(wire[0]?.headers.get("authorization")).toBe("Bearer probe-bearer");
@@ -440,3 +449,45 @@ test("multipart diagnostics hide marked metadata and files while preserving the 
   expect(output()).toContain("<file>");
   expect(output()).toContain("[REDACTED]");
 });
+
+test.each([200, 201])(
+  "JSON file downloads bypass the logger body reader (%i)",
+  async (status) => {
+    const { logger, output } = capture();
+    const response = Response.json({ data: "probe-file" }, { status });
+    const clone = vi.spyOn(response, "clone");
+    const sdk = new SDK({
+      debugLogger: logger,
+      httpClient: new HTTPClient({ fetcher: async () => response }),
+    });
+    await sdk.sensitiveBodies.downloadDiagnosticFile();
+    expect(clone).not.toHaveBeenCalled();
+    expect(output()).toContain("<stream>");
+    expect(output()).not.toContain("probe-file");
+    expect(await response.json()).toEqual({ data: "probe-file" });
+  },
+);
+
+test.each([1, 65537])(
+  "an upload with an empty filename never logs file bytes (%i)",
+  async (size) => {
+    const { logger, output } = capture();
+    const contents = "probe-file" + "x".repeat(size);
+    const sdk = new SDK({
+      debugLogger: logger,
+      httpClient: new HTTPClient({
+        fetcher: async (request) => {
+          expect(await (request as Request).text()).toContain(contents);
+          return new Response(null);
+        },
+      }),
+    });
+    await sdk.sensitiveBodies.multipartRedaction({
+      name: "ordinary",
+      file: new File([contents], "", { type: "text/plain" }),
+    });
+    expect(output()).toContain("ordinary");
+    expect(output()).toContain("<file>");
+    expect(output()).not.toContain("probe-file");
+  },
+);

@@ -77,7 +77,9 @@ function templateTypeScriptRedactGraphs() {
   const operations = diagnosticOperations();
   const rules = new Map<string, { request: string; response: string }>();
   const ambiguous = new Set<string>();
-  for (const op of collectSensitiveBodyGraphs(operations)) {
+  for (const op of collectSensitiveBodyGraphs(operations, {
+    includeConstants: true,
+  })) {
     const request = renderTypeScriptGraph(op.request);
     const response = renderTypeScriptGraph(op.response);
     const previous = rules.get(op.operationID);
@@ -92,6 +94,7 @@ function templateTypeScriptRedactGraphs() {
 
   const known = new Set<string>();
   const requestStreams = new Set<string>();
+  const responseMatchers = new Map<string, [string[], string, boolean][]>();
   for (const op of operations) {
     known.add(op.ID);
     const body = op.Arguments.BodyField ?? op.Request?.RequestBody;
@@ -102,6 +105,28 @@ function templateTypeScriptRedactGraphs() {
       )
     ) {
       requestStreams.add(op.ID);
+    }
+
+    const matchers: [string[], string, boolean][] = [];
+    for (const response of op.Response?.Responses ?? []) {
+      if (!response.Content.length) matchers.push([response.Code, "*", false]);
+      for (const content of response.Content) {
+        if (!content.Content && response.Error && !response.Headers) continue;
+        const stream =
+          content.SerializationMethod === "jsonl" ||
+          content.SerializationMethod === "eventstream" ||
+          content.Content?.Type.Type.toString() === "response-stream";
+        matchers.push([response.Code, content.ContentType, stream]);
+      }
+    }
+    while (matchers.length && !matchers[matchers.length - 1]?.[2])
+      matchers.pop();
+    if (!matchers.length) continue;
+    const prior = responseMatchers.get(op.ID);
+    if (prior && JSON.stringify(prior) !== JSON.stringify(matchers)) {
+      responseMatchers.set(op.ID, [[["default"], "*", true]]);
+    } else {
+      responseMatchers.set(op.ID, matchers);
     }
   }
 
@@ -121,6 +146,9 @@ function templateTypeScriptRedactGraphs() {
     Graphs: graphs.join(",\n"),
     Unmarked: JSON.stringify([...known].sort()),
     RequestStreams: JSON.stringify([...requestStreams].sort()),
+    ResponseMatchers: JSON.stringify(
+      [...responseMatchers].sort(([a], [b]) => a.localeCompare(b)),
+    ),
   };
 }
 registerTemplateFunc(

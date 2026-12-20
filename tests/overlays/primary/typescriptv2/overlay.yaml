@@ -22,6 +22,11 @@ actions:
       value:
         type: string
         x-speakeasy-param-sensitive: true
+  - target: $.paths["/anything/sensitiveSplitRedaction"].post.requestBody.content["application/json"].schema.properties
+    update:
+      value:
+        type: string
+        x-speakeasy-param-sensitive: true
   - target: $.components.securitySchemes
     update:
       tenantKey:
@@ -34,6 +39,26 @@ actions:
         name: session
   - target: $.paths
     update:
+      /diagnostics/download:
+        get:
+          operationId: downloadDiagnosticFile
+          x-speakeasy-group: sensitiveBodies
+          description: Checks that logging leaves a wildcard download stream unread even when the server sends JSON.
+          responses:
+            "200":
+              description: Download
+              content:
+                "*/*":
+                  schema:
+                    type: string
+                    format: binary
+            "201":
+              description: JSON file
+              content:
+                application/json:
+                  schema:
+                    type: string
+                    format: binary
       /diagnostics/pages:
         get:
           operationId: listDiagnosticPages

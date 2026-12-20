@@ -377,6 +377,7 @@ test("missing context, invalid or oversized bodies are omitted", () => {
   const request = new Request("https://example.invalid");
   for (const [body, id] of [
     ['{"value":"probe-direct"}', undefined],
+    ['{"value":"\uFFFDprobe-invalid"}', "globalBearerAuth"],
     ['{"value":"probe-malformed"', "globalBearerAuth"],
     [
       JSON.stringify({ value: "probe-" + "é".repeat(33000) }),

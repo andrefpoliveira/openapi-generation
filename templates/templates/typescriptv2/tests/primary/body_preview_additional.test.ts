@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { previewBody } from "../lib/body-preview.js";
+import { previewBody, rememberFormPreview } from "../lib/body-preview.js";
 
 function json(text: string, type = "application/problem+json; charset=utf-8") {
   return new Response(text, { headers: { "content-type": type } });
@@ -77,9 +77,6 @@ test("malformed and mismatched previews fail closed", async () => {
     json('[{"nested":{"value":"probe"}}]'),
     json("probe", "text/plain"),
     json("probe", "multipart/form-data; boundary=test"),
-    new Response(new Uint8Array([34, 255, 34]), {
-      headers: { "content-type": "application/json" },
-    }),
   ]) {
     expect(await previewBody(res, "sensitiveBodyRedaction", "response")).toBe(
       "<omitted>",
@@ -89,6 +86,16 @@ test("malformed and mismatched previews fail closed", async () => {
   expect(await previewBody(json("{}"), "missing", "response")).toBe(
     "<omitted>",
   );
+});
+
+test("invalid UTF-8 in otherwise valid JSON is omitted", async () => {
+  const res = new Response(new Uint8Array([34, 255, 34]), {
+    headers: { "content-type": "application/json" },
+  });
+  expect(await previewBody(res, "globalBearerAuth", "response")).toBe(
+    "<omitted>",
+  );
+  expect(await res.text()).toBe('"\uFFFD"');
 });
 
 test("JSON previews enforce the value and depth limits without a schema", async () => {
@@ -161,19 +168,30 @@ test("multipart previews preserve repeated fields but omit files and nested mark
   form.append("metadata", '{"value":"probe-three"}');
   form.append("file", new Blob(["probe-content"]), "probe-name");
   form.append("name", "ordinary");
+  form.append("X-Auth-Key", "probe-credential");
   const request = new Request("https://example.invalid", {
     method: "POST",
     body: form,
   });
+  rememberFormPreview(request, form, "sensitiveMultipartRedaction");
   expect(
-    await previewBody(request, "sensitiveMultipartRedaction", "request"),
+    await previewBody(
+      request,
+      "sensitiveMultipartRedaction",
+      "request",
+      request,
+    ),
   ).toEqual([
     ["tokens", "[REDACTED]"],
     ["tokens", "[REDACTED]"],
     ["metadata", "[REDACTED]"],
     ["file", "<file>"],
     ["name", "ordinary"],
+    ["X-Auth-Key", "[REDACTED]"],
   ]);
+  expect(
+    await previewBody(request, "sensitiveMultipartRedaction", "request"),
+  ).toBe("<omitted>");
   expect((await request.formData()).getAll("tokens")).toEqual([
     "probe-one",
     "probe-two",
@@ -181,10 +199,10 @@ test("multipart previews preserve repeated fields but omit files and nested mark
 });
 
 test("split content types use their generated operation identifiers", async () => {
-  const message = json('{"name":"ordinary","jsonSecret":"probe-split"}');
+  const message = json('{"name":"ordinary","value":"probe-split"}');
   expect(
     await previewBody(message, "sensitiveSplitRedaction_json", "request"),
-  ).toEqual({ name: "ordinary", jsonSecret: "[REDACTED]" });
+  ).toEqual({ name: "ordinary", value: "[REDACTED]" });
   const form = new Request("https://example.invalid", {
     method: "POST",
     body: new URLSearchParams({ formSecret: "probe-form" }),

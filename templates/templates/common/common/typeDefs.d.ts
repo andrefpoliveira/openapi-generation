@@ -2115,12 +2115,16 @@ declare global {
      * Returns the locations of values marked sensitive in the request body,
      * or null when it holds none.
      */
-    SensitiveRequestBodyGraph(): SensitiveBodyGraph | null;
+    SensitiveRequestBodyGraph(
+      includeConstants: boolean,
+    ): SensitiveBodyGraph | null;
     /**
      * Returns the locations of values marked sensitive in all response
      * bodies, including errors, or null when they hold none.
      */
-    SensitiveResponseBodyGraph(): SensitiveBodyGraph | null;
+    SensitiveResponseBodyGraph(
+      includeConstants: boolean,
+    ): SensitiveBodyGraph | null;
     HasSensitiveBodies(): boolean;
   };
 

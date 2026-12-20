@@ -240,12 +240,15 @@ function allOperations(
 }
 registerTemplateFunc("allOperations", allOperations);
 
-function collectSensitiveBodyGraphs(operations: Operation[]) {
+function collectSensitiveBodyGraphs(
+  operations: Operation[],
+  { includeConstants = false } = {},
+) {
   return operations
     .map((op) => ({
       operationID: op.ID,
-      request: op.SensitiveRequestBodyGraph(),
-      response: op.SensitiveResponseBodyGraph(),
+      request: op.SensitiveRequestBodyGraph(includeConstants),
+      response: op.SensitiveResponseBodyGraph(includeConstants),
     }))
     .filter(({ request, response }) => request || response)
     .sort((a, b) =>

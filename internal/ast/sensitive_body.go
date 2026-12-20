@@ -53,16 +53,16 @@ type SensitiveBodyField struct {
 
 // SensitiveRequestBodyGraph returns the sensitive value locations of the
 // operation's request body, or nil when it holds none.
-func (o *Operation) SensitiveRequestBodyGraph() *SensitiveBodyGraph {
-	b := newSensitiveBodyBuilder()
+func (o *Operation) SensitiveRequestBodyGraph(includeConstants bool) *SensitiveBodyGraph {
+	b := newSensitiveBodyBuilder(includeConstants)
 	b.addRoot(o.requestBodyType())
 	return b.build()
 }
 
 // SensitiveResponseBodyGraph returns the sensitive value locations of all the
 // operation's response bodies, including errors, or nil when they hold none.
-func (o *Operation) SensitiveResponseBodyGraph() *SensitiveBodyGraph {
-	b := newSensitiveBodyBuilder()
+func (o *Operation) SensitiveResponseBodyGraph(includeConstants bool) *SensitiveBodyGraph {
+	b := newSensitiveBodyBuilder(includeConstants)
 	if o.Response != nil {
 		for _, response := range o.Response.Responses {
 			for _, content := range response.Content {
@@ -78,7 +78,7 @@ func (o *Operation) SensitiveResponseBodyGraph() *SensitiveBodyGraph {
 // HasSensitiveBodies reports whether the operation's request or response
 // bodies hold values marked sensitive.
 func (o *Operation) HasSensitiveBodies() bool {
-	return o.SensitiveRequestBodyGraph() != nil || o.SensitiveResponseBodyGraph() != nil
+	return o.SensitiveRequestBodyGraph(false) != nil || o.SensitiveResponseBodyGraph(false) != nil
 }
 
 func (o *Operation) requestBodyType() *TypeDef {
@@ -110,8 +110,9 @@ func isSensitiveBodyType(t *TypeDef) bool {
 }
 
 type sensitiveBodyBuilder struct {
-	nodes []*sensitiveBodyBuildNode
-	roots []int
+	includeConstants bool
+	nodes            []*sensitiveBodyBuildNode
+	roots            []int
 }
 
 type sensitiveBodyBuildNode struct {
@@ -126,8 +127,8 @@ type sensitiveBodyBuildNode struct {
 	variantTypes []*TypeDef
 }
 
-func newSensitiveBodyBuilder() *sensitiveBodyBuilder {
-	return &sensitiveBodyBuilder{nodes: []*sensitiveBodyBuildNode{{}}}
+func newSensitiveBodyBuilder(includeConstants bool) *sensitiveBodyBuilder {
+	return &sensitiveBodyBuilder{includeConstants: includeConstants, nodes: []*sensitiveBodyBuildNode{{}}}
 }
 
 // addRoot walks a body schema along the edges given by TypeDef.Children.
@@ -188,7 +189,7 @@ func (b *sensitiveBodyBuilder) addRoot(t *TypeDef) {
 				}
 			default:
 				node.fields = append(node.fields, SensitiveBodyField{Name: sensitiveBodyFieldName(field)})
-				if field.Const == nil {
+				if field.Const == nil || b.includeConstants {
 					node.fields[len(node.fields)-1].Node = walk(child)
 				}
 			}

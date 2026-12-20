@@ -162,7 +162,14 @@ export class ClientCredentialsHook
         `Received unexpected status code ${res.status} while fetching token`,
       );
     }
-    const rawData = await res.json();
+
+    const text = await res.text();
+    let rawData;
+    try {
+      rawData = JSON.parse(text);
+    } catch {
+      throw new Error("Invalid JSON in OAuth2 token response");
+    }
     const tokenResponseData = parse(
       rawData,
       (val) => TokenResponseDataSchema.parse(val),

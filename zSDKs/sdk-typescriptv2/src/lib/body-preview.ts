@@ -5,6 +5,7 @@
 import {
   bodyGraph,
   isStreamingRequest,
+  isStreamingResponse,
   isCredential,
   type BodyGraph,
   type BodyNode,
@@ -123,12 +124,36 @@ async function readPreview(message: Request | Response) {
   }
 }
 
+const formPreviews = new WeakMap<Request, unknown>();
+
+// Fetch can deserialize a file with an empty filename as a string.
+export function rememberFormPreview(
+  request: Request,
+  body: RequestInit["body"],
+  operationID: string,
+) {
+  try {
+    if (!(body instanceof FormData)) return;
+    const graph = bodyGraph(operationID, "request");
+    if (graph !== "omit")
+      formPreviews.set(request, multipartPreview(body, graph));
+  } catch {
+    return;
+  }
+}
+
 function multipartPreview(form: FormData, graph?: BodyGraph) {
   const nodes = matchingNodes(graph, graph?.roots ?? [], "object");
   if (nodes.some((node) => node.sensitive)) return mask;
   const parts: [string, unknown][] = [];
+  const encoder = new TextEncoder();
+  let remaining = maxBytes;
   for (const [name, value] of form) {
     if (parts.length >= 4096) return omitted;
+    const text = typeof value === "string" ? value : "";
+    if (name.length + text.length > remaining) return omitted;
+    remaining -= encoder.encode(name).length + encoder.encode(text).length;
+    if (remaining < 0) return omitted;
     const key = name.replace(/\[\]$/, "");
     let display: unknown = mask;
     if (
@@ -148,27 +173,29 @@ export async function previewBody(
   message: Request | Response,
   operationID: string,
   direction: "request" | "response",
+  originalRequest?: Request,
 ): Promise<unknown> {
   try {
     const type = mediaType(message);
     if (
       (direction === "request" && isStreamingRequest(operationID)) ||
+      (direction === "response" &&
+        "status" in message &&
+        isStreamingResponse(operationID, message)) ||
       /(?:^|[+/])(?:jsonl|(?:x-)?ndjson|event-stream)$/.test(type)
     )
       return "<stream>";
     if (message.body === null) return "<empty>";
+    if (type === "multipart/form-data") {
+      return direction === "request" && originalRequest
+        ? formPreviews.get(originalRequest) ?? omitted
+        : omitted;
+    }
     const graph = bodyGraph(operationID, direction);
-    if (graph === "omit" || (!isJSON(type) && type !== "multipart/form-data"))
-      return omitted;
+    if (graph === "omit" || !isJSON(type)) return omitted;
     const bytes = await readPreview(message);
     if (!bytes) return omitted;
     if (!bytes.length) return "<empty>";
-    if (type === "multipart/form-data") {
-      const form = await new Response(bytes, {
-        headers: message.headers,
-      }).formData();
-      return multipartPreview(form, graph);
-    }
     return redactJSON(
       new TextDecoder("utf-8", { fatal: true }).decode(bytes),
       graph,
@@ -190,6 +217,7 @@ export function errorBody(
       graph === "omit" ||
       !isJSON(mediaType(response)) ||
       body.length > maxBytes ||
+      body.includes("\uFFFD") ||
       new TextEncoder().encode(body).byteLength > maxBytes
     )
       return omitted;
