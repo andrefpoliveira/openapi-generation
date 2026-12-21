@@ -94,7 +94,7 @@ export const ChatStream$inboundSchema: z.ZodMiniType<ChatStream, unknown> =
                 code: "custom",
                 message: `malformed json: ${err}`,
               });
-              return z.NEVER;
+              return undefined as never;
             }
           }),
         ),

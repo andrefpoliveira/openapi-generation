@@ -51,7 +51,7 @@ export const Test2ResponseError$inboundSchema: z.ZodMiniType<
 > = /* @__PURE__ */ lazySchema$(() =>
   z.pipe(
     z.object({
-      test2: z.optional(z.nullable(types.string())),
+      test2: z.optional(z.union([z.undefined(), z.nullable(types.string())])),
       someConst: types.optional(types.literal("someConstValue")),
       requiredNullableField: types.nullable(types.string()),
       request$: z.custom<Request>(x => x instanceof Request),

@@ -23,7 +23,10 @@ function templateSmartNullable(): string {
         ${z.null()},
 
         // Undefined -> null
-        ${z.transform(z.optional(z.undefined()), `() => defaultToZeroValue(null)`)},
+        ${z.transform(
+          z.optional(z.undefined()),
+          `() => defaultToZeroValue(null)`,
+        )},
         t
       ]);
     }`;
@@ -193,7 +196,7 @@ function templateZodDefaultToZeroValue(): string {
           expected: "undefined",
           received: "unknown",
         })};
-        return z.NEVER;
+        return ${z.NEVER()};
       }`,
       )};
     }`;

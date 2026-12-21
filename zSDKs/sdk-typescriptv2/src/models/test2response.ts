@@ -23,7 +23,7 @@ export const Test2Response$inboundSchema: z.ZodMiniType<
   unknown
 > = /* @__PURE__ */ lazySchema$(() =>
   z.object({
-    test2: z.optional(z.nullable(types.string())),
+    test2: z.optional(z.union([z.undefined(), z.nullable(types.string())])),
     someConst: types.optional(types.literal("someConstValue")),
     requiredNullableField: types.nullable(types.string()),
   })

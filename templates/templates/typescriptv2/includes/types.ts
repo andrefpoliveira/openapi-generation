@@ -2260,6 +2260,9 @@ function resolveInbound(options: {
   if (isOptional) {
     if (laxModeOptionalNullable) {
       LaxMode.optional({ result, usageLocation });
+    } else if (isLaxMode() && isZodV4() && !hasDefault) {
+      // Older Zod 4 releases pass undefined through to the nullable primitive.
+      result.zod = z.optional(z.union([z.undefined(), result.zod]));
     } else {
       result.zod = z.optional(result.zod);
     }
@@ -2983,7 +2986,8 @@ const z = {
     return `${newLine ? "\n" : ""}z.object(${fields})`;
   },
   NEVER: (): string => {
-    return `z.NEVER`;
+    // Zod Mini 3.25.65 lacks NEVER. The issue already marks the parse invalid.
+    return isZodV4Mini() ? "undefined as never" : "z.NEVER";
   },
   never: (): string => {
     return `z.never()`;
