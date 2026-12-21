@@ -17,8 +17,10 @@ paths:
         Exercises masking of sensitive values in model string representations
         across generation options: optional sensitive scalars of each primitive
         type, a nullable sensitive property, a model marked sensitive as a
-        whole that may carry unknown properties, and errors whose additional
-        properties are sensitive scalars or models with a sensitive property.
+        whole that may carry unknown properties, errors whose additional
+        properties are sensitive scalars or models with a sensitive property,
+        an error marked sensitive as a whole, and an error whose additional
+        properties are not sensitive.
       responses:
         "200":
           description: Optional sensitive properties and a marked model.
@@ -38,6 +40,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SensitiveNestedExtrasError"
+        "403":
+          description: An error marked sensitive as a whole.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SensitiveMarkedError"
+        "409":
+          description: An error whose additional properties are not sensitive.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlainExtrasError"
 components:
   schemas:
     SensitiveOptionalModel:
@@ -80,6 +94,19 @@ components:
           type: string
       additionalProperties:
         $ref: "#/components/schemas/SensitiveExtraDetail"
+    SensitiveMarkedError:
+      type: object
+      x-speakeasy-param-sensitive: true
+      properties:
+        message:
+          type: string
+    PlainExtrasError:
+      type: object
+      properties:
+        message:
+          type: string
+      additionalProperties:
+        type: string
     SensitiveExtraDetail:
       type: object
       properties:

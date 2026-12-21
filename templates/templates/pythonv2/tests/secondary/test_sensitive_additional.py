@@ -1,8 +1,9 @@
 import pytest
 
+from openapi.models.errors.plainextraserror import PlainExtrasErrorData
 from openapi.models.errors.sensitiveextraserror import SensitiveExtrasErrorData
+from openapi.models.errors.sensitivemarkederror import SensitiveMarkedErrorData
 from openapi.models.errors.sensitivenestedextraserror import SensitiveNestedExtrasErrorData
-
 from openapi.models.shared.sensitivemarkedmodel import SensitiveMarkedModel
 from openapi.models.shared.sensitiveoptionalmodel import SensitiveOptionalModel
 
@@ -56,4 +57,26 @@ def test_decoded_error_extras_are_masked(render, error_data, extra):
     assert "public-label" not in text
     assert "message='public-message'" in text
     assert "detail='[REDACTED]'" in text
+    assert data.model_dump(by_alias=True) == raw
+
+
+@pytest.mark.parametrize("render", [repr, str])
+def test_marked_error_masks_declared_and_unknown_fields(render):
+    raw = {"message": "private-message", "detail": "private-extra"}
+    data = SensitiveMarkedErrorData.model_validate(raw)
+    text = render(data)
+    assert "private-" not in text
+    assert "message='[REDACTED]'" in text
+    assert "detail='[REDACTED]'" in text
+    assert data.model_dump(by_alias=True) == raw
+
+
+@pytest.mark.parametrize("render", [repr, str])
+def test_error_extras_without_sensitive_values_stay_visible(render):
+    raw = {"message": "public-message", "detail": "public-extra"}
+    data = PlainExtrasErrorData.model_validate(raw)
+    text = render(data)
+    assert "[REDACTED]" not in text
+    assert "message='public-message'" in text
+    assert "detail='public-extra'" in text
     assert data.model_dump(by_alias=True) == raw
