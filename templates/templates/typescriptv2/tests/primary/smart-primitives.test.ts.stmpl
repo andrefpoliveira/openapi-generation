@@ -3,6 +3,7 @@
 import { test, expect, describe } from "vitest";
 {{addZodPackageImport}}
 import * as types from "../sdk/types/primitives.js";
+import { smartUnion } from "../sdk/types/smartUnion.js";
 
 
 describe("Test smart primitive coercion", () => {
@@ -25,4 +26,18 @@ test("lax mode defaults omitted required keys and preserves optional keys", () =
     note: undefined,
   });
   expect(schema.safeParse({ count: "invalid" }).success).toBe(false);
+});
+
+test("smartUnion keeps the richer lax match when a required key is missing", () => {
+  const schema = smartUnion([
+    z.object({ id: types.number() }),
+    z.object({ id: types.number(), name: types.string(), count: types.number() }),
+  ]);
+
+  // Both branches coerce id. Only the second preserves name and defaults count.
+  expect(schema.parse({ id: "42", name: "Ada" })).toStrictEqual({
+    id: 42,
+    name: "Ada",
+    count: 0,
+  });
 });
