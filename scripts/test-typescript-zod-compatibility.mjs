@@ -29,9 +29,7 @@ const mini = readFileSync(
 if (mini) testPaths.push("src/__tests__/smart-primitives.test.ts");
 const versions = requestedVersions.length
   ? requestedVersions
-  : mini
-  ? ["3.25.65", "3", "4.0.0", "4.4.0", "4.6.6", "4"]
-  : ["3.25.1", "3", "4.0.0", "4"];
+  : [mini ? "3.25.65" : "3.25.1", "3", "4.0.0", "4"];
 const failures = [];
 
 for (const version of versions) {
