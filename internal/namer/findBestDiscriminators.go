@@ -71,126 +71,69 @@ func FindBestDiscriminators(types [][]string, optionalTieBreakerFunc ...TieBreak
 		return j < i
 	})
 
-	labelToIndex := mapLabelsToIndex(allLabels)
-
-	if len(allLabels) <= 64 {
-		return discriminateMasks(types, allLabels, labelToIndex)
-	}
-
-	return discriminateSets(types, allLabels, labelToIndex)
+	return discriminate(types, allLabels)
 }
 
-func discriminateSets(types [][]string, allLabels []string, labelToIndex map[string]int) [][]string {
-	// Start with the initial name for a type being all its labels
-	n := len(types)
-	initialNames := make([]stringSet, n)
-	for i := 0; i < n; i++ {
-		initialNames[i] = StringSetFrom(types[i], &labelToIndex, &allLabels)
-	}
-
-	// Record the initial ambiguity of all pairs of types
-	initialAmbiguity := make([][]bool, n)
-	for i := 0; i < n; i++ {
-		if initialAmbiguity[i] == nil {
-			initialAmbiguity[i] = make([]bool, n)
-		}
-		for j := i + 1; j < n; j++ {
-			if initialAmbiguity[j] == nil {
-				initialAmbiguity[j] = make([]bool, n)
-			}
-			initialAmbiguity[i][j] = initialNames[i].IsSubSet(&initialNames[j])
-			initialAmbiguity[j][i] = initialNames[j].IsSubSet(&initialNames[i])
-		}
-	}
-
-	names := make([]stringSet, n)
-	for i := 0; i < n; i++ {
-		names[i] = initialNames[i].Clone()
-	}
-
-	// Remove redundant labels in priority order.
-	// Removal is accepted only if, after removal type is still uniquely discriminated
-	for _, label := range allLabels {
-		for i := 0; i < n; i++ {
-			newNameI := names[i].Clone()
-			newNameI.Clear(label)
-			validRemoval := true
-			for j := 0; j < n; j++ {
-				if i == j {
-					continue
-				}
-
-				willBeAmbiguous := newNameI.IsSubSet(&initialNames[j])
-				startedAmbiguous := initialAmbiguity[i][j]
-				if willBeAmbiguous && !startedAmbiguous {
-					validRemoval = false
-					break
-				}
-
-			}
-
-			if validRemoval {
-				names[i] = newNameI
-			}
-		}
-	}
-
-	result := make([][]string, n)
-	for i := 0; i < n; i++ {
-		result[i] = names[i].AsSlice()
-	}
-	return result
-}
-
-func mapLabelsToIndex(labels []string) map[string]int {
-	labelToIndex := make(map[string]int)
+// discriminate expects labels in removal order. A type must keep at least one of
+// the labels separating it from each rival, and greedy removal only gets stuck on
+// the last of them.
+func discriminate(types [][]string, labels []string) [][]string {
+	index := make(map[string]int, len(labels))
 	for i, label := range labels {
-		labelToIndex[label] = i
+		index[label] = i
 	}
-	return labelToIndex
-}
 
-// discriminateMasks evaluates the same greedy removals for one-word sets.
-// Bit positions follow the original removal order, lowest bit first.
-func discriminateMasks(types [][]string, labels []string, index map[string]int) [][]string {
-	masks := make([]uint64, len(types))
+	words := (len(labels) + 63) / 64
+	masks := make([][]uint64, len(types))
 	for i, t := range types {
+		masks[i] = make([]uint64, words)
 		for _, label := range t {
 			pos, ok := index[label]
 			if !ok {
-				panic(fmt.Sprintf("element %s not found in stringToIndex", label))
+				panic(fmt.Sprintf("label %q not found in index", label))
 			}
-			masks[i] |= uint64(1) << pos
+			masks[i][pos/64] |= 1 << (pos % 64)
 		}
 	}
 
 	result := make([][]string, len(types))
-	diffs := make([]uint64, 0, len(types))
+	keep := make([]uint64, words)
+	// Indexed by the position of the last label separating the target from each rival.
+	rivals := make([][]int, len(labels))
 	for i, target := range masks {
-		diffs = diffs[:0]
-		for _, other := range masks {
-			// Each nonempty difference must retain at least one label.
-			// Empty differences were already ambiguous.
-			if diff := target &^ other; diff != 0 {
-				diffs = append(diffs, diff)
+		clear(keep)
+		for pos := range rivals {
+			rivals[pos] = rivals[pos][:0]
+		}
+		for j, other := range masks {
+			if pos := lastDifference(target, other); pos >= 0 {
+				rivals[pos] = append(rivals[pos], j)
 			}
 		}
-		// A difference can only force a decision at its last (highest)
-		// bit. Numeric order visits those decisions in removal order.
-		slices.Sort(diffs)
-		var keep uint64
-		for _, diff := range diffs {
-			if keep&diff == 0 {
-				keep |= uint64(1) << (bits.Len64(diff) - 1)
+
+		name := []string{}
+		for pos, group := range rivals {
+			for _, j := range group {
+				if lastDifference(keep, masks[j]) >= 0 {
+					continue
+				}
+				keep[pos/64] |= 1 << (pos % 64)
+				name = append(name, labels[pos])
+				break
 			}
-		}
-		name := make([]string, 0, bits.OnesCount64(keep))
-		for keep != 0 {
-			name = append(name, labels[bits.TrailingZeros64(keep)])
-			keep &= keep - 1
 		}
 		slices.Sort(name)
 		result[i] = name
 	}
 	return result
+}
+
+// lastDifference returns the highest bit set in a but not in b, or -1.
+func lastDifference(a, b []uint64) int {
+	for w := len(a) - 1; w >= 0; w-- {
+		if diff := a[w] &^ b[w]; diff != 0 {
+			return w*64 + bits.Len64(diff) - 1
+		}
+	}
+	return -1
 }
