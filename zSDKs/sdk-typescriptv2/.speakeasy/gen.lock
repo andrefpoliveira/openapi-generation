@@ -1069,7 +1069,7 @@ trackedFiles:
   src/lib/config.ts:
     last_write_checksum: sha1:eaa8ae13de5d8843b4dabcb7364980c26926b310
   src/lib/debug.ts:
-    last_write_checksum: sha1:d1ff2eb0f5f81cfdd6f62961021f4f769c072182
+    last_write_checksum: sha1:fa52896e236f24865ec91a9173d4c631c0c5de43
   src/lib/encodings.ts:
     last_write_checksum: sha1:320ad978da272ff7ef2a1d1efd5d53a81190a936
   src/lib/env.ts:

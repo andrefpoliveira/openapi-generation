@@ -193,6 +193,18 @@ func TestSensitiveRequestBodyGraph(t *testing.T) {
 	assert.Nil(t, (&Operation{}).SensitiveRequestBodyGraph(false))
 }
 
+func TestSensitiveBodyGraphMarkedConstants(t *testing.T) {
+	t.Parallel()
+	marked := field("mode", sensitiveString())
+	marked.Const = &AnyValue{}
+	op := responseOperation(class("Payload", marked, field("label", plainString())))
+	assert.Nil(t, op.SensitiveResponseBodyGraph(false))
+	graph := op.SensitiveResponseBodyGraph(true)
+	require.NotNil(t, graph)
+	assert.True(t, isSensitiveAt(graph, sensitiveChild(graph, graph.Roots, "mode")))
+	assert.Empty(t, sensitiveChild(graph, graph.Roots, "label"))
+}
+
 func TestSensitiveBodyGraphPlainUnionVariants(t *testing.T) {
 	t.Parallel()
 
@@ -247,16 +259,4 @@ func TestSensitiveBodyGraphPlainUnionVariants(t *testing.T) {
 	require.Len(t, sensitive, 1)
 	node := g.Nodes[sensitive[0]]
 	assert.False(t, node.PlainObject || node.PlainArray || node.PlainString || node.PlainNumber || node.PlainBoolean, "a union whose members all hold sensitive values has no plain member")
-}
-
-func TestSensitiveBodyGraphMarkedConstants(t *testing.T) {
-	t.Parallel()
-	marked := field("mode", sensitiveString())
-	marked.Const = &AnyValue{}
-	op := responseOperation(class("Payload", marked, field("label", plainString())))
-	assert.Nil(t, op.SensitiveResponseBodyGraph(false))
-	graph := op.SensitiveResponseBodyGraph(true)
-	require.NotNil(t, graph)
-	assert.True(t, isSensitiveAt(graph, sensitiveChild(graph, graph.Roots, "mode")))
-	assert.Empty(t, sensitiveChild(graph, graph.Roots, "label"))
 }

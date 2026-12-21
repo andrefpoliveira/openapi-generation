@@ -6,12 +6,16 @@ import { previewBody } from "./body-preview.js";
 import type { Logger } from "./logger.js";
 import { displayHeader, displayURL } from "./redact.js";
 
+function ignoreRejection(result: unknown) {
+  if (result !== undefined) void Promise.resolve(result).catch(() => {});
+}
+
 function group(logger: Logger, label: string, write: () => void) {
-  logger.group(label);
+  ignoreRejection(logger.group(label));
   try {
     write();
   } finally {
-    logger.groupEnd();
+    ignoreRejection(logger.groupEnd());
   }
 }
 
@@ -35,18 +39,21 @@ export function debugAttempt(
       );
       const label = response ? "< Response: " : "> Request: ";
       group(logger, label + target, () => {
-        if (response) logger.log("Status Code:", response.status);
+        if (response)
+          ignoreRejection(logger.log("Status Code:", response.status));
         group(logger, "Headers:", () => {
           for (const [name, value] of message.headers) {
-            logger.log(`${name}: ${displayHeader(name, value)}`);
+            ignoreRejection(
+              logger.log(`${name}: ${displayHeader(name, value)}`),
+            );
           }
         });
-        group(logger, "Body:", () => logger.log(body));
+        group(logger, "Body:", () => ignoreRejection(logger.log(body)));
       });
     } catch {
       failed = true;
       try {
-        logger.log("Failed to write debug log");
+        ignoreRejection(logger.log("Failed to write debug log"));
       } catch {
         return;
       }

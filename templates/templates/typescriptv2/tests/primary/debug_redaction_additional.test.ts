@@ -291,6 +291,32 @@ test("a delayed JSON Lines response remains readable after logging", async () =>
   expect(output()).not.toContain("probe-item");
 });
 
+test("async logger failures cannot interrupt or delay dispatch", async () => {
+  const reject = vi.fn(async () => {
+    throw new Error("logger unavailable");
+  });
+  const fetcher = vi.fn(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return Response.json({ authenticated: true, token: "probe-result" });
+  });
+  const sdk = new SDK({
+    security: { oauth2: "probe-oauth" },
+    debugLogger: {
+      group: reject,
+      groupEnd: reject,
+      log: vi
+        .fn()
+        .mockReturnValueOnce(new Promise<void>(() => {}))
+        .mockImplementation(reject),
+    },
+    httpClient: new HTTPClient({ fetcher }),
+  });
+  const result = await sdk.auth.globalBearerAuth();
+  expect(result.token?.token).toBe("probe-result");
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(reject).toHaveBeenCalled();
+});
+
 test("a throwing groupEnd closes the outer group and cannot retry dispatch", async () => {
   const groupEnd = vi.fn(() => {
     throw new Error("logger");
@@ -321,6 +347,8 @@ test.each([
   { debug: true, operation: "SSE" },
   { debug: false, operation: "binary" },
   { debug: true, operation: "binary" },
+  { debug: false, operation: "wildcard" },
+  { debug: true, operation: "wildcard" },
 ])(
   "JSON errors on a $operation operation retain safe fields (debug $debug)",
   async ({ debug, operation }) => {
@@ -336,6 +364,8 @@ test.each([
     const request =
       operation === "SSE"
         ? sdk.eventstreams.chat({ prompt: "hello" })
+        : operation === "wildcard"
+        ? sdk.sensitiveBodies.downloadDiagnosticFile()
         : sdk.responseBodies.responseBodyBytesGet();
     const err = await request.catch((e) => e);
     expect(err).toBeInstanceOf(APIError);
