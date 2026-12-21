@@ -2260,9 +2260,6 @@ function resolveInbound(options: {
   if (isOptional) {
     if (laxModeOptionalNullable) {
       LaxMode.optional({ result, usageLocation });
-    } else if (isLaxMode() && isZodV4() && !hasDefault) {
-      // Older Zod 4 releases pass undefined through to the nullable primitive.
-      result.zod = z.optional(z.union([z.undefined(), result.zod]));
     } else {
       result.zod = z.optional(result.zod);
     }

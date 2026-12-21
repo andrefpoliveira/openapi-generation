@@ -132,7 +132,6 @@ export function literalBigInt<T extends bigint>(value: T): z.ZodMiniType<T> {
 
 export function optional<T extends z.ZodMiniType>(t: T) {
   return z.optional(z.union([
-    z.undefined(),
     // Null -> undefined
     z.pipe(z.null(), z.transform(() => unrecognized(undefined))),
     t,
@@ -145,7 +144,7 @@ export function nullable<T extends z.ZodMiniType>(t: T) {
 
     // Undefined -> null
     z.pipe(
-      z.optional(z.undefined()),
+      z.core.version.minor >= 6 ? z.optional(z.undefined()) : z.undefined(),
       z.transform(() => defaultToZeroValue(null)),
     ),
     t,
@@ -154,7 +153,7 @@ export function nullable<T extends z.ZodMiniType>(t: T) {
 
 function zodDefaultToZeroValue<T>(value: T): z.ZodMiniType<T> {
   return z.pipe(
-    z.optional(z.any()),
+    z.core.version.minor >= 6 ? z.optional(z.any()) : z.any(),
     z.transform((input, ctx) => {
       if (input === undefined) return defaultToZeroValue(value);
       if (input === null) return defaultToZeroValue(value);

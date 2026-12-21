@@ -1257,9 +1257,9 @@ trackedFiles:
   src/models/test2request.ts:
     last_write_checksum: sha1:0b45452577249ae302184f0f677e2438c903034c
   src/models/test2response.ts:
-    last_write_checksum: sha1:73e97dd0b0848f1583ac8465d56d59ba1ae31177
+    last_write_checksum: sha1:2a46ac84f8c25287ace4edab43f012500bbf7623
   src/models/test2responseerror.ts:
-    last_write_checksum: sha1:87fa258f54b4df96f5843372667a9c8369470b55
+    last_write_checksum: sha1:923e748e5a8baab49deea99cc00cf6125d685542
   src/models/testendpointop.ts:
     last_write_checksum: sha1:0fd2f4d45758062f78bf191cf99e3d0d684ff33e
   src/models/testenumformatsop.ts:
@@ -1533,7 +1533,7 @@ trackedFiles:
   src/types/operations.ts:
     last_write_checksum: sha1:c49e724cfb1259296381cb57bc0fcdd2eae45865
   src/types/primitives.ts:
-    last_write_checksum: sha1:c11b14132bebb5f739e5070c15ab5bef8cfe149a
+    last_write_checksum: sha1:35f8890151f039a0059bcb56fa9c1bb110d4f7c3
   src/types/rfcdate.ts:
     last_write_checksum: sha1:8e5f382e02fe21c2f2e24deb1b7bbf8cddd3dd16
   src/types/smartUnion.ts:
