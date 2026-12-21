@@ -87,7 +87,7 @@ export const AssetStream$inboundSchema: z.ZodMiniType<AssetStream, unknown> =
                 code: "custom",
                 message: `malformed json: ${err}`,
               });
-              return undefined as never;
+              return z.NEVER;
             }
           }),
         ),

@@ -97,7 +97,9 @@ for (const version of versions) {
           skipLibCheck: true,
           noEmit: true,
         },
-        include: testPaths,
+        // Mini 3.25.65 lacks z.NEVER. Keep its existing smart union type
+        // check and run the primitive suite at runtime on every version.
+        include: mini && packed.version === "3.25.65" ? [testPaths[0]] : testPaths,
       }),
     );
     for (const [command, args] of [

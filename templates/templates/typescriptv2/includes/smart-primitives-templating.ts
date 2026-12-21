@@ -196,7 +196,7 @@ function templateZodDefaultToZeroValue(): string {
           expected: "undefined",
           received: "unknown",
         })};
-        return ${z.NEVER()};
+        return z.NEVER;
       }`,
       )};
     }`;

@@ -2986,8 +2986,7 @@ const z = {
     return `${newLine ? "\n" : ""}z.object(${fields})`;
   },
   NEVER: (): string => {
-    // Zod Mini 3.25.65 lacks NEVER. The issue already marks the parse invalid.
-    return isZodV4Mini() ? "undefined as never" : "z.NEVER";
+    return `z.NEVER`;
   },
   never: (): string => {
     return `z.never()`;

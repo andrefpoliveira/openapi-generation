@@ -35,7 +35,7 @@ export function boolean(): z.ZodMiniType<boolean> {
           expected: "boolean",
           received: "string",
         });
-        return undefined as never;
+        return z.NEVER;
       }),
     ),
 
@@ -59,7 +59,7 @@ export function number(): z.ZodMiniType<number> {
             expected: "number",
             received: "string",
           });
-          return undefined as never;
+          return z.NEVER;
         }
         return unrecognized(num);
       }),
@@ -84,7 +84,7 @@ export function bigint(): z.ZodMiniType<bigint> {
             expected: "bigint",
             received: "string",
           });
-          return undefined as never;
+          return z.NEVER;
         }
       }),
     ),
@@ -112,7 +112,7 @@ export function date(): z.ZodMiniType<Date> {
             expected: "date",
             received: "number",
           });
-          return undefined as never;
+          return z.NEVER;
         }
         return unrecognized(date);
       }),
@@ -164,7 +164,7 @@ function zodDefaultToZeroValue<T>(value: T): z.ZodMiniType<T> {
         expected: "undefined",
         received: "unknown",
       });
-      return undefined as never;
+      return z.NEVER;
     }),
   );
 }
