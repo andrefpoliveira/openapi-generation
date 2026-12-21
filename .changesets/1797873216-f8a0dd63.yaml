@@ -1,0 +1,10 @@
+id: 1797873216-f8a0dd63
+features:
+    - core
+targets:
+    - typescriptv2
+type: fix
+bump: patch
+description: restore lax mode defaults for omitted required primitive and nullable response fields on Zod 4.4 and later
+author: mfbx9da4
+date: "2026-12-21"

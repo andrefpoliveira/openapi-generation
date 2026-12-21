@@ -6,6 +6,7 @@ function templateSmartOptional(): string {
   return `
     export function optional<T extends ${z.ZodType()}>(t: T) {
       return ${z.optional(`z.union([
+        ${z.undefined()},
         // Null -> undefined
         ${z.transform(z.null(), `() => unrecognized(undefined)`)},
         t
@@ -13,6 +14,8 @@ function templateSmartOptional(): string {
     }`;
 }
 
+// Zod 4.4+ checks key presence separately from parsing undefined. Mark the
+// transform input optional so missing keys still produce required outputs.
 function templateSmartNullable(): string {
   return `
     export function nullable<T extends ${z.ZodType()}>(t: T) {
@@ -20,7 +23,7 @@ function templateSmartNullable(): string {
         ${z.null()},
 
         // Undefined -> null
-        ${z.transform(z.undefined(), `() => defaultToZeroValue(null)`)},
+        ${z.transform(z.optional(z.undefined()), `() => defaultToZeroValue(null)`)},
         t
       ]);
     }`;
@@ -180,7 +183,7 @@ function templateZodDefaultToZeroValue(): string {
   return `
     function zodDefaultToZeroValue<T>(value: T): ${z.ZodType("T")} {
       return ${z.transform(
-        z.any(),
+        z.optional(z.any()),
         `(input, ctx) => {
         if (input === undefined) return defaultToZeroValue(value);
         if (input === null) return defaultToZeroValue(value);
