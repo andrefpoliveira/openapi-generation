@@ -63,6 +63,11 @@ func (r *Resolver) RenameTypesWithDuplicateNames(ctx context.Context, typeDefs a
 
 	logging.From(ctx).Debug(fmt.Sprintf("\n\n--- Renaming %d types with name %q ---", len(typeDefs), typeDefs[0].Name))
 
+	if labeled := slices.DeleteFunc(slices.Clone(typeDefs), func(t *ast.TypeDef) bool { return !r.hasLabels(t) }); len(labeled) < len(typeDefs) {
+		r.renameAroundGeneratedComponents(ctx, typeDefs, labeled, reserved)
+		return nil
+	}
+
 	// Collect the labels for each TypeDef and keep track of where each label came from
 	originalNames := make([]string, len(typeDefs))
 	for i, t := range typeDefs {
@@ -359,6 +364,48 @@ func (r *Resolver) incrementDuplicateNames(ctx context.Context, typeDefs ast.Typ
 	}
 }
 
+// renameAroundGeneratedComponents keeps the names of generated components, which
+// have no reference labels to rename them by, and numbers the other types that
+// share them.
+func (r *Resolver) renameAroundGeneratedComponents(ctx context.Context, typeDefs, labeled ast.TypeDefs, reserved *nameReservations) {
+	originalNames := make([]string, len(typeDefs))
+	generated := map[string]bool{}
+	for i, t := range typeDefs {
+		originalNames[i] = t.Name
+		if !r.hasLabels(t) {
+			generated[normalizeClassName(t.Name)] = true
+		}
+	}
+
+	if len(labeled) > 1 {
+		_ = r.RenameTypesWithDuplicateNames(ctx, labeled, reserved)
+	}
+
+	increment := 1
+	for _, t := range labeled {
+		if !generated[normalizeClassName(t.Name)] {
+			continue
+		}
+		labels := r.getOrCollectLabels(t)
+		labels.removeSource(labelSource("duplicate_count"))
+		prefix, _ := formatName(t.ContextStack, labels.Selected)
+		if prefix != "" {
+			prefix += "_"
+		}
+		for generated[normalizeClassName(prefix+strconv.Itoa(increment))] || (reserved != nil && reserved.taken(prefix+strconv.Itoa(increment), t)) {
+			increment++
+		}
+		labels.selectDuplicateLabel(strconv.Itoa(increment), labelSource("duplicate_count"))
+		increment++
+		r.renameTypeDef(ctx, t, "incremented")
+		if reserved != nil {
+			reserved.reserve(t)
+		}
+	}
+
+	r.warnQualifiedNameCollision(ctx, typeDefs, originalNames)
+}
+
 // hasLabels excludes generated components such as HTTPMetadata, which have no
 // reference name frame to collect labels from.
 func (r *Resolver) hasLabels(t *ast.TypeDef) bool {
@@ -416,7 +463,9 @@ func (r *Resolver) warnQualifiedNameCollision(ctx context.Context, typeDefs ast.
 	var schemas []string
 	for i, t := range typeDefs {
 		kind := "inline schema"
-		if t.IsComponent {
+		if !r.hasLabels(t) {
+			kind = "generated type"
+		} else if t.IsComponent {
 			kind = "component"
 		}
 		schema := fmt.Sprintf("%s %q", kind, originalNames[i])

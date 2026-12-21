@@ -1,0 +1,24 @@
+id: 1797897522-73cddca8
+features:
+    - core
+targets:
+    - cli
+    - csharp
+    - csharpv2
+    - go
+    - javav2
+    - mcp-typescript
+    - mockserver
+    - php
+    - postman
+    - pythonv2
+    - ruby
+    - rust
+    - terraform
+    - typescriptv2
+    - unity
+type: fix
+bump: patch
+description: number a schema that resolves to the name of the generated HTTPMetadata type instead of failing generation
+author: 2ynn
+date: "2026-12-21"
