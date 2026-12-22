@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.973.9] - 2026-12-22
+### :bug: Bug Fixes
+- [`7beb210`](https://github.com/speakeasy-api/openapi-generation/commit/7beb2106451c63a7b07cbe9dff9e9ea0ebc20f47) - **typescript,terraform**: raise bun and golang.org/x/net floors to patched releases ([#311](https://github.com/speakeasy-api/openapi-generation/pull/311)) *(commit by [@AshGodfrey](https://github.com/AshGodfrey))*
+
+
 ## [v2.973.8] - 2026-12-18
 ### :bug: Bug Fixes
 - [`9e59fac`](https://github.com/speakeasy-api/openapi-generation/commit/9e59fac66c51190db1249e084e9f9dffb0516d69) - **php**: drop roave/security-advisories from generated dev dependencies ([#306](https://github.com/speakeasy-api/openapi-generation/pull/306)) *(commit by [@2ynn](https://github.com/2ynn))*
@@ -21424,3 +21429,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [v2.973.6]: https://github.com/speakeasy-api/openapi-generation/compare/v2.973.5...v2.973.6
 [v2.973.7]: https://github.com/speakeasy-api/openapi-generation/compare/v2.973.6...v2.973.7
 [v2.973.8]: https://github.com/speakeasy-api/openapi-generation/compare/v2.973.7...v2.973.8
+[v2.973.9]: https://github.com/speakeasy-api/openapi-generation/compare/v2.973.8...v2.973.9
