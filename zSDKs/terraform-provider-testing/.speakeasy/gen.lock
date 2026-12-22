@@ -15,7 +15,7 @@ features:
     constObjects: 0.2.0
     constsAndDefaults: 0.3.2
     contentMediaTypeApplicationJSON: 0.1.1
-    core: 3.50.8
+    core: 3.50.9
     customCodeRegions: 0.1.1
     customSecuritySchemes: 0.1.2
     deepObjectParams: 0.1.0
