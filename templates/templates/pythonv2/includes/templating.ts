@@ -1917,15 +1917,15 @@ function templateSensitiveFields(type: TypeDef): string {
   let result = "";
   if (names.length) {
     const values = names.join(", ");
-    result += `\n    _sensitive_fields = frozenset({${values}})`;
+    result += `\n    __sensitive_fields__ = frozenset({${values}})`;
   }
   if (extra) {
-    result += "\n    _sensitive_extra = True";
+    result += "\n    __sensitive_extra__ = True";
   }
   const errorExtras = sensitiveErrorExtrasField(type, fields);
   if (errorExtras) {
     const name = JSON.stringify(sanitizeFieldName(errorExtras.Name));
-    result += `\n    _sensitive_extra_field = ${name}`;
+    result += `\n    __sensitive_extra_field__ = ${name}`;
   }
   return result;
 }

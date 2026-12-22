@@ -21,29 +21,31 @@ class BaseModel(PydanticBaseModel):
     )
 {{- if $sensitive.enabled}}
 
-    _sensitive_fields: ClassVar[FrozenSet[str]] = frozenset()
+    __sensitive_fields__: ClassVar[FrozenSet[str]] = frozenset()
 {{- if $sensitive.extra}}
-    _sensitive_extra: ClassVar[bool] = False
+    __sensitive_extra__: ClassVar[bool] = False
 {{- end}}
 {{- if $sensitive.errorExtra}}
-    _sensitive_extra_field: ClassVar[Optional[str]] = None
+    __sensitive_extra_field__: ClassVar[Optional[str]] = None
 {{- end}}
 
     def __repr_args__(self) -> Iterator[Tuple[Optional[str], Any]]:
 {{- if $sensitive.extra}}
         extra = (
-            getattr(self, "__pydantic_extra__", None) if self._sensitive_extra else None
+            getattr(self, "__pydantic_extra__", None)
+            if self.__sensitive_extra__
+            else None
         )
 {{- end}}
         for key, value in super().__repr_args__():
-            masked = key in self._sensitive_fields{{if $sensitive.extra}} or (
+            masked = key in self.__sensitive_fields__{{if $sensitive.extra}} or (
                 extra is not None and key is not None and extra.get(key) is value
             ){{end}}
             if (
                 masked
                 and value is not None
                 and not isinstance(value, Unset){{if $sensitive.errorExtra}}
-                and not (key == self._sensitive_extra_field and not value){{end}}
+                and not (key == self.__sensitive_extra_field__ and not value){{end}}
             ):
                 yield key, "[REDACTED]"
             else:
