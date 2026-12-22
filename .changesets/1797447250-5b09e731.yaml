@@ -6,10 +6,6 @@ targets:
     - javav2
 type: feat
 bump: minor
-description: >-
-    Mask sensitive fields and password-formatted values with [REDACTED] in Python
-    model repr and str and Java model toString. Model JSON serialization is unchanged.
-    Python query and header parameters that fall back to stringifying nested models
-    can send masked values.
+description: mask sensitive fields and password-formatted values with [REDACTED] in Python model repr and str and Java model toString. Model JSON serialization is unchanged. Python query and header parameters that fall back to stringifying nested models can send masked values.
 author: 2ynn
 date: "2026-12-16"
