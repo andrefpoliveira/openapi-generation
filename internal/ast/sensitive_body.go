@@ -235,7 +235,7 @@ func sensitiveBodyFieldName(field *FieldDef) string {
 }
 
 // ContainsSensitiveType reports whether t or any type below it is marked
-// sensitive, so that schemas without sensitive values are not walked further.
+// sensitive.
 func (t *TypeDef) ContainsSensitiveType() bool {
 	for _, typ := range t.Walk() {
 		if isSensitiveType(typ) {

@@ -34,6 +34,7 @@ paths:
 		GenYaml:       "python:\n  packageName: lookupapi\n",
 		ShouldCompile: &shouldCompile,
 		AfterGenerate: func(t *testing.T, dir string) {
+			t.Helper()
 			src := filepath.Join(dir, "src", "lookupapi")
 			base, err := os.ReadFile(filepath.Join(src, "types", "basemodel.py"))
 			require.NoError(t, err)

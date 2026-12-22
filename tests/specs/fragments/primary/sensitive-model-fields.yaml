@@ -19,7 +19,7 @@ paths:
         a property named after a reserved word, nullable properties, a
         sensitive enum, markers on entire maps and unions, sensitive
         additional properties beside a declared property, and references to
-        models named like Python typing helpers beside sensitive properties.
+        schemas whose names match identifiers that generated code may import.
       parameters:
         - in: query
           name: ticketCode
