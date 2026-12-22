@@ -624,7 +624,7 @@ func severityEmoji(severity string) string {
 
 func sendSlackNotification(findings []Finding, webhookURL string) error {
 	var sb strings.Builder
-	sb.WriteString("<!subteam^S07FJCX22CA> :warning: *Security Scan: Vulnerabilities Found in SDK Dependencies*\n\n")
+	sb.WriteString(":warning: *Security Scan: Vulnerabilities Found in SDK Dependencies*\n\n")
 
 	// Group by severity
 	bySeverity := make(map[string]int)

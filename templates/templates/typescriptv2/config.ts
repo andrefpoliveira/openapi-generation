@@ -272,7 +272,7 @@ function getTemplateDependencies() {
     },
     bun: {
       name: "bun",
-      version: "1.2.17",
+      version: "1.3.5",
       cpe: "cpe:2.3:a:oven:bun:*:*:*:*:*:node.js:*:*",
       ecosystem: "npm",
       category: "dev",
@@ -280,7 +280,7 @@ function getTemplateDependencies() {
     },
     "bun-types": {
       name: "bun-types",
-      version: "1.2.17",
+      version: "1.3.5",
       cpe: "cpe:2.3:a:oven:bun-types:*:*:*:*:*:node.js:*:*",
       ecosystem: "npm",
       category: "dev",

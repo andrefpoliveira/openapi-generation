@@ -1,0 +1,11 @@
+id: 1797939563-67703851
+features:
+    - core
+targets:
+    - typescriptv2
+    - terraform
+type: fix
+bump: patch
+description: raise dependency floors to patched releases of bun and golang.org/x/net
+author: AshGodfrey
+date: "2026-12-22"

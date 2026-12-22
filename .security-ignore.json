@@ -50,6 +50,11 @@
       "id": "GHSA-82fw-gwwq-j7x9",
       "package": "vitest",
       "reason": "Path traversal via @vitest/mocker redirect mocks - dev-only test runner, and generated tests never use redirect mocks or expose the mocker over a network. No fix exists on the 3.x line; the first patched release is 4.1.11, which drops Node 18 while the TypeScript SDK still supports Node 18 (RUNTIMES.md). The MCP server target, whose Node floor is already 20+, moved to 4.1.11; revisit when the SDK's Node floor moves to 20"
+    },
+    {
+      "id": "RUSTSEC-2026-0543",
+      "package": "chrono",
+      "reason": "chrono is unmaintained - an informational advisory with no fixed version, so no bump can clear it. chrono is an optional, off-by-default feature of generated Rust SDKs kept for existing chrono users; the jiff and time features are maintained alternatives and the generated README links the advisory"
     }
   ]
 }
