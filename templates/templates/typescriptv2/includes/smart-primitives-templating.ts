@@ -13,9 +13,10 @@ function templateSmartOptional(): string {
     }`;
 }
 
-// Zod 4.6 distinguishes missing keys from explicit undefined. Earlier
-// versions can run the transform even inside an optional nullable field,
-// replacing an omitted value with a default. Keep their original inputs.
+// Zod 4.4 started checking key presence separately from parsing undefined:
+// https://github.com/colinhacks/zod/pull/5661
+// Only wrap inputs on 4.6+ because older versions can apply the default
+// even inside an optional nullable field.
 function laxDefaultInput(schema: string): string {
   return isZodV4()
     ? `(z.core.version.minor >= 6 ? ${z.optional(schema)} : ${schema})`
