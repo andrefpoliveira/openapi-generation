@@ -114,7 +114,7 @@
       {{- end }}
 
 
-      connection = @sdk_configuration.client{{ if .Local.Extensions.Retries }}.dup{{ end }}
+      connection = {{sorbetMust "@sdk_configuration.client"}}{{ if .Local.Extensions.Retries }}.dup{{ end }}
       {{- if .Local.Extensions.Retries }}
       connection.use Utils::RetryMiddleware, retry_options
       {{- end }}
@@ -460,7 +460,7 @@
       {{- end }}
 
 
-      connection = @sdk_configuration.client{{ if .Local.Extensions.Retries }}.dup{{ end }}
+      connection = {{sorbetMust "@sdk_configuration.client"}}{{ if .Local.Extensions.Retries }}.dup{{ end }}
       {{- if .Local.Extensions.Retries }}
       connection.use Utils::RetryMiddleware, retry_options
       {{- end }}
