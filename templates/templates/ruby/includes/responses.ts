@@ -49,7 +49,7 @@ function templateEmptyResponseBuilder(
   const params = [];
   switch (responseFormat) {
     case "envelope":
-      params.push("status_code: http_response.status");
+      params.push(`status_code: ${sorbetMust("http_response.status")}`);
       params.push("content_type: content_type");
       params.push("raw_response: http_response");
       break;
@@ -322,7 +322,7 @@ function templateResponseBuilder(
   const params = [];
   switch (responseFormat) {
     case "envelope":
-      params.push("status_code: http_response.status");
+      params.push(`status_code: ${sorbetMust("http_response.status")}`);
       params.push("content_type: content_type");
       params.push("raw_response: http_response");
       if (subResponse.Headers) {

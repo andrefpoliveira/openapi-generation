@@ -243,7 +243,7 @@
       rescue ::StandardError => e
         error = e
       ensure
-        if http_response.nil? || Utils.error_status?(http_response.status)
+        if http_response.nil? || Utils.error_status?({{sorbetMust "http_response.status"}})
           http_response = @sdk_configuration.hooks.after_error(
             error: error,
             hook_ctx: SDKHooks::AfterErrorHookContext.new(
@@ -589,7 +589,7 @@
       rescue ::StandardError => e
         error = e
       ensure
-        if http_response.nil? || Utils.error_status?(http_response.status)
+        if http_response.nil? || Utils.error_status?({{sorbetMust "http_response.status"}})
           http_response = @sdk_configuration.hooks.after_error(
             error: error,
             hook_ctx: SDKHooks::AfterErrorHookContext.new(

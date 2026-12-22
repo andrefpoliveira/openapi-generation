@@ -20,11 +20,15 @@ function getErrorsScope() {
 function templateErrorHandler(message: string, responseFormat: string) {
   const error = `${getErrorsNamespace()}::${getDefaultErrorClassName()}`;
   if (responseFormat == "envelope-http") {
-    return `raise ${error}.new(status_code: http_response.status, request: ${sorbetMust(
+    return `raise ${error}.new(status_code: ${sorbetMust(
+      "http_response.status",
+    )}, request: ${sorbetMust(
       "http_request",
     )}, response: http_response), '${message}'`;
   } else {
-    return `raise ${error}.new(status_code: http_response.status, body: http_response.env.response_body, raw_response: http_response), '${message}'`;
+    return `raise ${error}.new(status_code: ${sorbetMust(
+      "http_response.status",
+    )}, body: http_response.env.response_body, raw_response: http_response), '${message}'`;
   }
 }
 
